@@ -1,0 +1,49 @@
+# Unity generated folders (match at any depth: Unity project lives in Elemental/)
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]serSettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# Asset Store tools / crash dumps
+sysinfo.txt
+crashlytics-init.txt
+
+# Visual Studio / Rider / VS Code caches and IDE files
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.vsconfig
+
+# Unity generated meta leftovers
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+unityfsserver.lock
+
+# Builds
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# Local agent config
+.qwen/
+# Obsidian volatile UI state
+workspace.json

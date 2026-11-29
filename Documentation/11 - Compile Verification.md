@@ -1,0 +1,58 @@
+---
+title: Compile Verification
+tags: [elemental-combat, tooling]
+updated: 2026-11-29
+---
+
+# Compile Verification (without opening Unity)
+
+Unity recompiles on focus, but waiting for the editor is slow. The project's own Roslyn can compile every Assets/*.cs headlessly — this is how the 0-error claim in [[00 - Home]] is produced.
+
+## Recipe
+
+```bash
+# 1. reference assemblies (Unity 6)
+U=/d/Unityfolder/6000.1.15f1/Editor/Data
+{
+  echo "-target:library"
+  echo "-nowarn:1701,1702"
+  echo "-out:$TEMP/combat_check.dll"
+  for f in "$U/Managed/UnityEngine/"*.dll; do echo "-r:$f"; done
+  echo "-r:$U/Managed/UnityEditor.dll"
+  for f in "$U/NetStandard/ref/2.1.0/"*.dll; do echo "-r:$f"; done
+  echo "-r:Library/ScriptAssemblies/UnityEngine.UI.dll"
+  echo "-r:Library/ScriptAssemblies/Unity.TextMeshPro.dll"
+  find Assets/Scripts/Combat -name '*.cs' -print
+} > "$TEMP/combat_check.rsp"
+
+# 2. run Roslyn from Unity's own SDK
+"$U/NetCoreRuntime/dotnet.exe" "$U/DotNetSdkRoslyn/csc.dll" @"$TEMP/combat_check.rsp"
+```
+
+Current shape: **126 references, 53 source files.** 2026-11-29: added `Library/ScriptAssemblies/Unity.InputSystem.dll` (the new test driver uses the Input System) and `Test/AuraDamageTestDriver.cs`. The saved .rsp at `%TEMP%\combat_check.rsp` is UTF-8 with BOM and **CRLF** — after appending lines normalise: `sed -i 's/\r$//' f && sed -i 's/$/\r/' f`.
+
+## Last run — 2026-11-29
+
+> [!success] 0 errors, 9 warnings
+>
+> The 7 baseline warnings (previous run) plus 2 × **CS0649** on `Test/AuraDamageTestDriver.cs:8,9` — Roslyn outside Unity cannot see that `[SerializeField]` fields are assigned by the inspector, so it warns they "could be null". Unity itself reports neither. No action needed.
+
+## Previous run — 2026-11-28
+
+> [!success] 0 errors, 7 warnings
+>
+> | Count | Code | Meaning | Where |
+> |---|---|---|---|
+> | 1 | CS0108 | AuraParticleSystem.particleSystem hides Component.particleSystem (use new or rename) | Visuals/AuraParticleSystem.cs:19 |
+> | 6 | CS0618 | FindObjectOfType deprecated (also a §3/§50 design violation) | Demo/SimpleCombatTest.cs:13,18; Demo/PlayerController.cs:61; Test/CombatTestManager.cs:33,38; UI/HealthBar.cs:21 |
+
+Warnings went 9 → 7 on 2026-11-27 when DamageManager was rewritten (removed two unused locals, CS0219).
+
+## Gotchas
+
+- **Duplicate class = CS0101**, because the whole combat system lives in the **global namespace** (see [[01 - Architecture]] and the dead Namespace.cs).
+- Unity 6 renamed Rigidbody2D.velocity → linearVelocity; old code compiles only if already migrated.
+- Editor/ scripts compile here only because UnityEditor.dll is referenced; they still need Editor/ folder placement to be accepted by Unity.
+- A green Roslyn run ≠ Unity green: .meta/serialization issues and missing scene references only show up in the editor.
+
+Related: [[12 - File Inventory]]

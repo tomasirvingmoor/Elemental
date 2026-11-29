@@ -1,0 +1,71 @@
+---
+title: Decision Log
+tags: [elemental-combat, decisions]
+updated: 2026-11-29
+---
+
+# Decision Log
+
+Every ruling made **because the spec is silent, contradictory, or was violated by an earlier model**. Newest first. Spec section numbers cited; none of these invent mechanics beyond what the user approved.
+
+## 2026-11-29 — Aura/damage test scene
+
+| Question | Ruling |
+|---|---|
+| "Сопротивления равны 0" vs BASE_RESISTANCE 10 % | **Keep 10 %** — "resistances 0" means no extra per-combatant resistances; the base constant stays |
+| Aura duration not observable in the console | **Both code fixes approved** (before scene work): expiry polling + log, §21 same-element refresh → [[04 - Aura System]] |
+| Crit input "5 Crit Chance, 100 Crit Damage" | set as **fractions 0.05 / 1.0** (consistent with the 2026-11-27 units ruling) |
+| LMB delivery | **direct `DamageRequest`** player → dummy enemy; no physics/raycast |
+| Scene scope | 1 player + 1 dummy (no AI); stats 1000 HP / 100 ATK / 50 DEF / 5 CritChance / 100 CritDamage / 0 EM, no affixes; LMB = Pyro, 100 % ATK, status=true; all results as Unity console logs; no particles or complex graphics |
+
+## 2026-11-27 — Damage & HP model
+
+| Question | Ruling | Where implemented |
+|---|---|---|
+| StatType has one HP, §6 wants MaxHP **and** CurrentHP | **Separate CurrentHP field on Combatant**; StatType.HP is MaxHP only | Entities/Combatant.cs → [[03 - Stats and HP Model]] |
+| Damage must actually reduce HP (§12 step 17) | AdjustCurrentHP(-x) clamps to [0, MaxHP] and **returns the removed amount** so DamageApplied fires only on a real decrease (§11) | same |
+| Death announced twice? | deathAnnounced guard, TriggerCombatantDeath once, then Die() | same |
+| DEF formula (previous model had written `1 − DEF/(DEF+100)`) | User: *"походу прошлая модель начала выдумывать правила. делай плоское вычитание."* → **flat damage − targetDEF**, then max(0, ·) (§12 step 15) | Core/Damage/DamageManager.cs |
+| Per-element resistance values (§17 names them, gives no numbers) | **10 % for all five**, single BASE_RESISTANCE constant | same |
+| Crit clamp | §18 **forbids** clamping CritChance to 100 % → Random.value < critChance, no Mathf.Min | same |
+| Crit stored units | **fractions everywhere** (0.2 = 20 %); only StormDamageEffect stores percent and DamageManager divides by 100 | same |
+
+## 2026-11-27 — Reactions and auras
+
+| Question | Ruling |
+|---|---|
+| §26 format | *"после названия реакции идёт наличие ауры"* — the notation is `Reaction (aura present)`, and in first-order aura reactions **the consumed aura disappears** |
+| Undocumented pairs | Hydro/Anemo + Freeze → **repeat Freeze, refresh aura**; Pyro/Anemo + Burning → **Burning**; Electro + Pyro → **Overload, aura removed** |
+| Overload explosion element / size | **Pyro**, radius **1 m** (user: base size 1 m, adjust later), damage **200 + EM × 1.5** (§28 example) → Core/Damage/OverloadExplosion.cs |
+| Vapor multiplier | spec gives **no** formula (§27) → keep **1.5×** as a tagged placeholder → [[08 - Balance Placeholders]] |
+| ElectroCharged | **deferred until the scene works** — EC stays an EffectInstance (§29), not an aura; registry refactor on hold |
+| Freeze action-blocking | **deferred**; must become a state, not `if (isFrozen)` (§30) |
+
+## 2026-11-27 — Events
+
+| Question | Ruling |
+|---|---|
+| §11 static OnDamageHit/OnDamageApplied vs §35 local events | **Bridge both.** CombatEventManager re-fires each static event so scene code can subscribe either way |
+| DamageHit at 0 damage | must still fire (§11) → event raised **before** CalculateDamage |
+| Tick event (§35) | not implemented → [[09 - Known Gaps and Deferred]] |
+
+## 2026-11-28 — Process
+
+- Code was verified at 0 errors → **only now** is scene work allowed (standing constraint: never mix code and scene in one step).
+- Documentation moved to this vault; two stale .md files inside Assets/Scripts/Combat superseded.
+- Working language of these notes: **English** (user allowed any language; code, spec terms and identifiers are English). Chat stays Russian per [[00 - Home]].
+
+## 2026-11-29 — Test scene built via Unity CLI
+
+- User confirmed compile (0 errors) → scene work unblocked; installed Unity CLI 1.1.0 + `com.unity.pipeline` 1.0.1 and drove the live Editor (gotcha: the package's Pipeline server only starts when the Editor window regains focus — `STATUS_PIPELINE_LOAD_PENDING` until then; also Git Bash mangles `/Player` handles → use `//Player` with `MSYS_NO_PATHCONV=1`).
+- Scene `Assets/Scenes/AuraDamageTest.unity`: Main Camera, Player (PlayerCombatant + AuraDamageTestDriver, refs wired), Enemy (EnemyCombatant, dummy). Stats configured by the driver at `Start()`, not in the scene. Added to Build Settings.
+- Fixed the pre-existing corrupted `.meta`/GUID errors (see [[09 - Known Gaps and Deferred]] → Fixed). Zero new console errors after all operations.
+
+## Standing rules from the user
+
+> [!important] Never break these
+> 1. No work on code **and** scene simultaneously — compile first, user checks, then scene.
+> 2. Before creating a file, search the project for an existing one with the same purpose.
+> 3. Anything unclear in the spec: do **not** invent — re-read the prompt or ask.
+
+Related: [[02 - Damage Pipeline]], [[05 - Reactions]]
