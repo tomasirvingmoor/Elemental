@@ -22,7 +22,7 @@ Driver `[SerializeField]` refs `player`/`enemy` wired to the two combatants. Sce
 
 ## Blockers for the test scene
 
-1. ~~No scene built~~ → **done 2026-11-29**, see above. Remaining: user playtest (LMB → 40 dmg / crit 130; H → Hydro aura, Pyro hit → Vapor; expiry log after 5 s).
+1. ~~No scene built~~ → **done 2026-11-29**, see above. **Vapor boost verified in the live Editor** (Play mode + `script eval` repro: 85 dmg = 100×0.9×1.5−50, `ReactionTriggered: Vapor`, aura → None; see [[10 - Decision Log]]). Remaining: user confirms the manual flow themselves — the H key only registers while the **Game view has focus** and the aura lasts 5 s, which is why the first playtest looked like a missing boost. Open choice: keep manual H seeding, or seed the enemy with a starting Hydro aura in `Start()` (awaiting user decision).
 2. **`FindObjectOfType` in 6 places** — 6 × CS0618 warnings **and** a §3 (principle 10) / §50 violation. `Demo/SimpleCombatTest.cs:13,18`, `Demo/PlayerController.cs:61`, `Test/CombatTestManager.cs:33,38`, `UI/HealthBar.cs:21`. The new scene uses none of those scripts (driver-only), so this no longer blocks testing — cleanup still owed in the old Demo/Test code.
 3. **Overheal does nothing.** `AdjustCurrentHP` clamps to `MaxHP`, so `CombatTest`-style `Heal()` on a full-target returns 0 removed — correct, but the `DamageApplied`/`Heal` path has no `OnHealed` event. Not in spec; ask before adding.
 

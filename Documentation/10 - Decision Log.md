@@ -61,6 +61,21 @@ Every ruling made **because the spec is silent, contradictory, or was violated b
 - Scene `Assets/Scenes/AuraDamageTest.unity`: Main Camera, Player (PlayerCombatant + AuraDamageTestDriver, refs wired), Enemy (EnemyCombatant, dummy). Stats configured by the driver at `Start()`, not in the scene. Added to Build Settings.
 - Fixed the pre-existing corrupted `.meta`/GUID errors (see [[09 - Known Gaps and Deferred]] → Fixed). Zero new console errors after all operations.
 
+## 2026-11-29 — Vapor damage boost verified correct in the live Editor
+
+- User reported that a Pyro hit on a Hydro-aured enemy did not show the 1.5x boost. Spec re-read (§12 steps 5-7/14/19, §20 no-early-mutation, §27 Vapor) and a controlled Play-mode repro via `unity command script eval` (`editor.playmode start` → seed `AuraType.Hydro` → one Pyro status `DamageRequest`, crit forced to 0 to remove randomness).
+- Result: `ReactionTriggered: Vapor`, `DamageApplied: 85` (= 100 × 0.9 × 1.5 − 50, so the §14 modifier is applied before flat DEF), `AuraChanged: Enemy -> None` (§27: aura consumed, no new aura from the same attack). **No pipeline bug.**
+- Cause in the user's run: no active Hydro aura at hit time — the scene has **no starting aura**, H seeds one for 5 s, and New Input System input only registers while the **Game view has focus**. Both hits took the "no aura" branch (40 dmg, `-> Pyro`).
+- Open choice for the user: keep the manual H flow, or give the enemy a starting Hydro aura in `Start()` for easier testing. Not decided — do not change the scene until the user picks.
+- Vapor's 1.5x stays a balance placeholder (§27 wants `GetVaporModifiers(EM)`); EM is 0 in the test stats, so the constant is currently equivalent.
+
+## 2026-11-29 — Project put under Git and pushed to GitHub
+
+- `git init` at `C:/Projects/my-project` (repo root = one level ABOVE the Unity project, so `Documentation/` is tracked too). Branch `master`, remote `origin` = `https://github.com/tomasirvingmoor/Elemental.git`, pushed.
+- `.gitignore` gotcha: patterns must NOT be anchored with a leading slash — `Elemental/Library/` is 1.9 GB and `/[Ll]ibrary/` would not match it. Unanchored `Library/` etc. fix this. Also ignoring `*.csproj`/`*.sln`/`.vs/`/`UserSettings/`/`.qwen/`, plus Obsidian `workspace.json` (volatile UI state).
+- `git add -A` initially failed with `Permission denied` on `Elemental/Temp/FSTimeGet-*` (Unity locks files there) — same ignore fix, not a repo problem.
+- First commit `8cb5faf`: 229 files, 18044 insertions. Remote was created by the user from Visual Studio.
+
 ## Standing rules from the user
 
 > [!important] Never break these

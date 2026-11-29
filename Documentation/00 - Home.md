@@ -23,7 +23,7 @@ updated: 2026-11-29
 | HP model | `CurrentHP` separate from MaxHP, see [[03 - Stats and HP Model]] |
 | Auras | Working for first-order reactions, see [[04 - Aura System]] |
 | Transformed-aura rules §25–26 | **Deferred**, see [[09 - Known Gaps and Deferred]] |
-| Scene | **Built 2026-11-29**: `Assets/Scenes/AuraDamageTest.unity` (Main Camera + Player + Enemy, driver refs wired). Awaiting playtest |
+| Scene | **Built 2026-11-29**: `Assets/Scenes/AuraDamageTest.unity` (Main Camera + Player + Enemy, driver refs wired). Vapor boost verified 85 dmg via live-Editor repro |
 
 ## Map of content
 
