@@ -22,7 +22,7 @@ Entry point: `DamageManager.ProcessDamageRequest(DamageRequest)` — **static**,
 | 9–10. Scaling + AdditionalDamage | `CalculateDamage` — `sum(stat × multiplier) + additionalDamage` (§13, §15) | ✅ |
 | 11. Damage affixes | `affix.bonus / 100f` added to one **additive** multiplier (§16) | ✅ |
 | 12. Crit | `Random.value < critChance`; `critChance > 1` ⇒ guaranteed, **no clamp** (§18); Storm bonus added to crit damage here (§32) | ✅ |
-| 13. Resistance | `1 - resistance`, base 10% for all five elements (§17) | ✅ value is [[08 - Balance Placeholders]] |
+| 13. Resistance | `1 - target.stats.GetStat(<Element>Resistance)` — 5 separate stats (§17), base 10% seeded from `CombatStatsProfile` | ✅ value is [[08 - Balance Placeholders]] |
 | 14. Reaction modifiers | multiplicative loop over `damageModifiers` (§14) | ✅ |
 | 15. **Flat DEF subtraction** | `damage -= target.stats.GetStat(StatType.DEF)` | ✅ user ruling 2026-11-27 |
 | 16. FinalDamage | `Math.Max(0, damage)` | ✅ |

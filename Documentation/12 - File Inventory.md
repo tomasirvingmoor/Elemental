@@ -1,26 +1,27 @@
 ---
 title: File Inventory
 tags: [elemental-combat, reference]
-updated: 2026-11-29
+updated: 2026-12-01
 ---
 
 # File Inventory
 
-53 .cs files under `Elemental/Assets/Scripts/Combat/` (verified 2026-11-29). Spec section numbers where applicable.
+54 .cs files under `Elemental/Assets/Scripts/Combat/` (verified 2026-11-29). Spec section numbers where applicable.
 
 ## Core — damage & stats
 
 | Path | Contents | Spec |
 |---|---|---|
-| Core/Stats/StatType.cs | enum: HP, ATK, DEF, EM, CritChance, CritDamage, … (9 fixed members) | §6 |
+| Core/Stats/StatType.cs | enum: 9 §6 members + 5 §17 resistances (appended 2026-11-29) | §6, §17 |
 | Core/Stats/StatContainer.cs | Base + ΣFlat + Base×ΣPercent, SetBaseStat, GetStat, modifier add/remove | §6 |
+| Core/Stats/CombatStatsProfile.cs | ScriptableObject: base stat + resistance config, `ApplyTo(StatContainer)`; runtime changes go through StatContainer only | §46 |
 | Core/Modifiers/StatModifier.cs | flat/percent modifier record | §6 |
 | Core/Modifiers/DamageModifier.cs | value + label (carries reaction multipliers) | §12 |
 | Core/Damage/DamageData.cs | DamageData, struct Scaling, enum DamageSource | §8, §13 |
 | Core/Damage/DamageRequest.cs | source/target/DamageData triple | §12 |
 | Core/Damage/DamageAffix.cs | elemental affix, additive % bonus | §12 |
 | Core/Damage/ReactionModifier.cs | storage only — **never read** by DamageManager | §12 |
-| Core/Damage/DamageManager.cs | ProcessDamageRequest, CalculateDamage, BASE_RESISTANCE = 0.1f | §11, §12 |
+| Core/Damage/DamageManager.cs | ProcessDamageRequest, CalculateDamage; step 13 reads target's `StatType.*Resistance` (BASE_RESISTANCE constant removed 2026-11-29) | §11, §12 |
 | Core/Damage/OverloadExplosion.cs | static Detonate, Pyro, radius 1 m, 200 + EM × 1.5 | §28 |
 | Core/Targeting/TargetingData.cs | TargetingData + enum TargetingRule | §5 |
 | Core/Targeting/CombatFaction.cs | enum: Player, Enemy, Neutral | §5 |
@@ -52,9 +53,7 @@ updated: 2026-11-29
 | Entities/PlayerCombatant.cs · EnemyCombatant.cs | subclasses |
 | Physics/HitDetector.cs | trigger/overlap → DamageRequest |
 | Input/PlayerMovement.cs | movement (Unity 6 linearVelocity) |
-| Demo/PlayerController.cs | demo attack, 100 % ATK + 10 flat |
-| Demo/EnemyController.cs | minimal AI |
-| Demo/SimpleCombatTest.cs | Space/1/2 test driver |
+| **LEGACY** — Demo/PlayerController.cs · EnemyController.cs · SimpleCombatTest.cs; Test/CombatTest.cs · CombatTestManager.cs · ElementalCombatDemo.cs · BasicCombatTest.cs · CombatExample.cs | **marked LEGACY 2026-12-01**: verified unused (zero scene/prefab references by GUID, zero references from active code, not in Build Settings beyond the new scene). Old demo/test drivers, pre-`AuraDamageTest` model. Since step 13 became a per-element stat these get **0% resistance** instead of the old flat 10% — user decision: leave as-is, do not migrate, do not read unless asked. Their HP/ATK/DEF/EM numbers are scaffolding |
 | UI/CombatUI.cs · UI/HealthBar.cs | read CurrentHP/MaxHP |
 | Visuals/AuraParticleSystem.cs | aura VFX (CS0108 warning) |
 | Effects/ReactionEffectHandler.cs | reaction VFX only — **not** the gameplay effect system, nobody calls it |
@@ -69,8 +68,7 @@ updated: 2026-11-29
 | Namespace.cs | comments only — dead file |
 | Beads/Bead.cs · BeadGenerator.cs · BeadLoadout.cs | §44 scaffolding, set bonuses are empty stubs |
 | Editor/CombatantEditor.cs · CombatSystemSetupEditor.cs | inspector / setup helpers |
-| Test/CombatTest.cs · CombatTestManager.cs · ElementalCombatDemo.cs · BasicCombatTest.cs · CombatExample.cs | test drivers; their HP/ATK/DEF/EM numbers are scaffolding |
-| Test/AuraDamageTestDriver.cs | 2026-11-29 test-scene driver: LMB = Pyro status attack (100 % ATK), H = seed Hydro aura (5 s), R = reset; [SerializeField] refs, no FindObjectOfType; all six combat events logged to console |
+| Test/AuraDamageTestDriver.cs | 2026-11-29 test-scene driver: stats loaded from `CombatStatsProfile` SOs (player/enemy profile refs), LMB = Pyro status attack (100 % ATK), H = seed Hydro aura (5 s), R = reset; no FindObjectOfType; all six combat events logged to console |
 | README.md · SYSTEM_IMPLEMENTATION_SUMMARY.md | stale, contradict current code — superseded by this vault |
 
 Related: [[01 - Architecture]], [[09 - Known Gaps and Deferred]], [[11 - Compile Verification]]

@@ -1,7 +1,7 @@
 ---
 title: Known Gaps and Deferred
 tags: [elemental-combat, backlog]
-updated: 2026-11-29
+updated: 2026-12-01
 ---
 
 # Known Gaps and Deferred Work
@@ -15,14 +15,14 @@ Verified against the code on 2026-11-28 (compile status: [[11 - Compile Verifica
 | Object | Components | Notes |
 |---|---|---|
 | Main Camera | Camera, AudioListener | from the default template |
-| Player | PlayerCombatant, AuraDamageTestDriver | stats are set by the driver in `Start()` (1000/100/50, crit 0.05/1.0, EM 0) |
+| Player | PlayerCombatant, AuraDamageTestDriver | stats loaded in `Start()` from `CombatStatsProfile` SOs (driver refs `playerProfile`/`enemyProfile`) — **assets created 2026-12-01 and assigned: both refs → `Assets/Data/TestStatsProfile.asset` (КД 100%)** |
 | Enemy | EnemyCombatant | dummy, no AI, no collider — hit via direct `DamageRequest` |
 
 Driver `[SerializeField]` refs `player`/`enemy` wired to the two combatants. Scene added to Build Settings (index 1). Console after scene work: **no new errors** (35 `does not have a valid GUID` errors were pre-existing corruption, see Fixed section). Old scenes `SampleScene.unity` / `ElementalCombatTestScene.unity` (previous model's) remain but are unused by this test.
 
 ## Blockers for the test scene
 
-1. ~~No scene built~~ → **done 2026-11-29**, see above. **Vapor boost verified in the live Editor** (Play mode + `script eval` repro: 85 dmg = 100×0.9×1.5−50, `ReactionTriggered: Vapor`, aura → None; see [[10 - Decision Log]]). Remaining: user confirms the manual flow themselves — the H key only registers while the **Game view has focus** and the aura lasts 5 s, which is why the first playtest looked like a missing boost. Open choice: keep manual H seeding, or seed the enemy with a starting Hydro aura in `Start()` (awaiting user decision).
+1. ~~No scene built~~ → **done 2026-11-29**, see above. **Vapor boost verified in the live Editor** (Play mode + `script eval` repro: 85 dmg = 100×0.9×1.5−50, `ReactionTriggered: Vapor`, aura → None; see [[10 - Decision Log]]). **Manual H seeding stays** (user decision 2026-11-29: "оставляй ручной сид" — no starting aura). Reminder for playtests: the H key only registers while the **Game view has focus** and the aura lasts 5 s, which is why the first playtest looked like a missing boost. **Stats-via-ScriptableObject verified 2026-12-01**: profiles created (`BaseStatsProfile` default КД 50%, `TestStatsProfile` КД 100%), both assigned to the driver, scene saved; live Play-mode repro reads HP 1000 / PyroRes 0.1 / DEF 50 / КШ 0.05 / КД 1.0 and a status Pyro hit lands **exactly 40** (100×0.9−50, crit forced 0), no console errors.
 2. **`FindObjectOfType` in 6 places** — 6 × CS0618 warnings **and** a §3 (principle 10) / §50 violation. `Demo/SimpleCombatTest.cs:13,18`, `Demo/PlayerController.cs:61`, `Test/CombatTestManager.cs:33,38`, `UI/HealthBar.cs:21`. The new scene uses none of those scripts (driver-only), so this no longer blocks testing — cleanup still owed in the old Demo/Test code.
 3. **Overheal does nothing.** `AdjustCurrentHP` clamps to `MaxHP`, so `CombatTest`-style `Heal()` on a full-target returns 0 removed — correct, but the `DamageApplied`/`Heal` path has no `OnHealed` event. Not in spec; ask before adding.
 
@@ -35,7 +35,7 @@ Driver `[SerializeField]` refs `player`/`enemy` wired to the two combatants. Sce
 | **Freeze action blocking via state**, not `if (isFrozen)` | §30 | user: "отложить" |
 | **EC registry / carrier-count damage** | §29 | user: "отложить до сцены"; a static `activeCarriers` list already exists but is unused by damage |
 | **ChainSystem** + shared cooldown | §37 | §37 explicitly forbids self-inventing: initiator damage, chain element, whether chain damage can react, death/leave behaviour |
-| **Per-element resistances as data** (5 named stats of §17) | §17 | no storage or values defined in spec; currently a single 10% constant |
+| ~~**Per-element resistances as data** (5 named stats of §17)~~ | §17 | **done 2026-11-29**: 5 `StatType.*Resistance` stats, base 10% via `CombatStatsProfile`; DamageManager step 13 reads the target's stat (clamping per `CombatConstants.MAX/MIN_RESISTANCE` still not implemented) |
 
 ## Fixed 2026-11-29 (user: "Оба фикса", done before scene work)
 

@@ -1,3 +1,5 @@
+// LEGACY: unused demo/test script from pre-AuraDamageTest scenes — not referenced
+// by any scene, prefab, or active code. Do not read unless the user asks.
 using UnityEngine;
 
 public class CombatTest : MonoBehaviour

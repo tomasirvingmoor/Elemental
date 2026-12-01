@@ -6,9 +6,8 @@ public class DamageManager
     public static event Action<DamageRequest> OnDamageHit;
     public static event Action<DamageRequest, float> OnDamageApplied;
 
-    // TODO BALANCE: spec sec. 17 requires per-element resistances but does not
-    // define their values or storage; user fixed the base at 10% (2026-11-27).
-    private const float BASE_RESISTANCE = 0.1f;
+    // TODO BALANCE: spec sec. 17 requires per-element resistances; values now live
+    // in the target's StatContainer (base 10%, seeded from CombatStatsProfile).
 
     public static void ProcessDamageRequest(DamageRequest request)
     {
@@ -123,8 +122,8 @@ public class DamageManager
             damage *= 1.0f + critDamageTotal;
         }
 
-        // 13. Resistance
-        damage *= 1.0f - GetResistanceForElement(request.damageData.element);
+        // 13. Resistance (spec sec. 17: per-element stat read from the target)
+        damage *= 1.0f - GetResistanceForElement(request.target.stats, request.damageData.element);
 
         // 14. Reaction modifiers (multiplicative, spec sec. 14)
         if (reactionResult != null)
@@ -143,16 +142,20 @@ public class DamageManager
         return Math.Max(0, damage);
     }
 
-    private static float GetResistanceForElement(Element element)
+    private static float GetResistanceForElement(StatContainer targetStats, Element element)
     {
         switch (element)
         {
             case Element.Pyro:
+                return targetStats.GetStat(StatType.PyroResistance);
             case Element.Hydro:
+                return targetStats.GetStat(StatType.HydroResistance);
             case Element.Electro:
+                return targetStats.GetStat(StatType.ElectroResistance);
             case Element.Anemo:
+                return targetStats.GetStat(StatType.AnemoResistance);
             case Element.Void:
-                return BASE_RESISTANCE;
+                return targetStats.GetStat(StatType.VoidResistance);
             default:
                 return 0f;
         }

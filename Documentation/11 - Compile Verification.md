@@ -29,9 +29,15 @@ U=/d/Unityfolder/6000.1.15f1/Editor/Data
 "$U/NetCoreRuntime/dotnet.exe" "$U/DotNetSdkRoslyn/csc.dll" @"$TEMP/combat_check.rsp"
 ```
 
-Current shape: **126 references, 53 source files.** 2026-11-29: added `Library/ScriptAssemblies/Unity.InputSystem.dll` (the new test driver uses the Input System) and `Test/AuraDamageTestDriver.cs`. The saved .rsp at `%TEMP%\combat_check.rsp` is UTF-8 with BOM and **CRLF** — after appending lines normalise: `sed -i 's/\r$//' f && sed -i 's/$/\r/' f`.
+Current shape: **126 references, 54 source files.** 2026-11-29 (evening): added `Core/Stats/CombatStatsProfile.cs`; rsp list regenerated with `grep -v ... | find -name "*.cs"` — plain LF works for csc from an absolute path. 2026-11-29: added `Library/ScriptAssemblies/Unity.InputSystem.dll` (the new test driver uses the Input System) and `Test/AuraDamageTestDriver.cs`. The saved .rsp at `%TEMP%\combat_check.rsp` is UTF-8 with BOM and **CRLF** — after appending lines normalise: `sed -i 's/\r$//' f && sed -i 's/$/\r/' f`.
 
-## Last run — 2026-11-29
+## Last run — 2026-11-29 (stats profiles)
+
+> [!success] 0 errors, 11 warnings
+>
+> The 7 baseline warnings plus 4 × **CS0649** on `Test/AuraDamageTestDriver.cs` `[SerializeField]` fields (`player`, `enemy`, `playerProfile`, `enemyProfile`) — Roslyn outside Unity cannot see that they are assigned by the inspector, so it warns they "will always have its default value". Unity itself reports neither. No action needed.
+
+## Previous run — 2026-11-29 (scene driver)
 
 > [!success] 0 errors, 9 warnings
 >

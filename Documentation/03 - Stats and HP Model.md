@@ -1,14 +1,20 @@
 ---
 title: Stats and HP Model
 tags: [elemental-combat, stats]
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Stats and HP Model (§6)
 
-## `StatType` (`Core/Stats/StatType.cs`) — exactly 9 values, unchanged
+## `StatType` (`Core/Stats/StatType.cs`) — 9 §6 members + 5 resistances (§17, added 2026-11-29)
 
-`HP, HPPercent, ATK, ATKPercent, DEF, DEFPercent, EM, CritChance, CritDamage`
+`HP, HPPercent, ATK, ATKPercent, DEF, DEFPercent, EM, CritChance, CritDamage` — the canonical §6 list, order unchanged.
+
+Appended after it: `PyroResistance, HydroResistance, ElectroResistance, AnemoResistance, VoidResistance` (§17; fractions, 0.1 = 10%). Appending keeps existing serialized `StatType` values unshifted. They live in `StatContainer` like every stat, so resistances can take flat/percent modifiers.
+
+## Where stats come from (2026-11-29)
+
+Base values are configured in `CombatStatsProfile` (ScriptableObject, `Core/Stats/`): hp/atk/def/em/critChance/critDamage + 5 resistances, defaults = the user's base set (1000/100/50/0, 5%/50%, all resists 10%). `ApplyTo(StatContainer)` writes them as base stats; runtime modification goes through `StatContainer` methods (SOs stay config-only per §46). SOs survive domain reloads, so they must never hold runtime state.
 
 ## The formula (§6 — must not be changed without approval)
 

@@ -18,7 +18,7 @@ Every number below is **not** spec-mandated (or is spec-quoted as an example). T
 | Value | Location | Origin |
 |---|---|---|
 | Vapor multiplier **1.5×** | `Elements/ReactionSystem.cs:127` | user decision 2026-11-27 — §27 explicitly refuses to give a formula |
-| Base resistance **10%** all 5 elements | `Core/Damage/DamageManager.cs:11` (`BASE_RESISTANCE`) | user decision 2026-11-27; §17 names resistances but no values |
+| Base resistance **10%** all 5 elements | defaults of `Core/Stats/CombatStatsProfile.cs` → `StatType.*Resistance` in the target's `StatContainer` (DamageManager step 13 reads the stat) | user decision 2026-11-27 for the value; 2026-11-29 moved from `BASE_RESISTANCE` constant to per-element stats (§17) |
 | Overload explosion **200 + EM×1.5** | `Core/Damage/OverloadExplosion.cs` | §28 quotes it *as an example*, "placeholder, not final balance" |
 | Overload radius **1.0 m** | same file | user decision 2026-11-27 ("базовый размер 1 метр, потом поправим") |
 | Burning tick **50 + savedEM×0.5**, interval 1.0 s | `Elements/BurningEffect.cs` | invented by an earlier model; §31 defines the *mechanism* (snapshot EM, status=true) but no formula |

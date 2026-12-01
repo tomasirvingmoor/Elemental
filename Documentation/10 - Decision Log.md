@@ -1,7 +1,7 @@
 ---
 title: Decision Log
 tags: [elemental-combat, decisions]
-updated: 2026-11-29
+updated: 2026-12-01
 ---
 
 # Decision Log
@@ -75,6 +75,17 @@ Every ruling made **because the spec is silent, contradictory, or was violated b
 - `.gitignore` gotcha: patterns must NOT be anchored with a leading slash — `Elemental/Library/` is 1.9 GB and `/[Ll]ibrary/` would not match it. Unanchored `Library/` etc. fix this. Also ignoring `*.csproj`/`*.sln`/`.vs/`/`UserSettings/`/`.qwen/`, plus Obsidian `workspace.json` (volatile UI state).
 - `git add -A` initially failed with `Permission denied` on `Elemental/Temp/FSTimeGet-*` (Unity locks files there) — same ignore fix, not a repo problem.
 - First commit `8cb5faf`: 229 files, 18044 insertions. Remote was created by the user from Visual Studio.
+
+## 2026-11-29 — Manual H seeding stays; stats move to ScriptableObject profiles
+
+- User decision on the open playtest question: **keep the manual H seed** — no starting aura on the enemy ("оставляй ручной сид"). The focus/timing note stays in [[09 - Known Gaps and Deferred]].
+- New direction: enemies will have different stat sets in the game, configured via **ScriptableObject** (user ruling 2026-11-29). Base set: HP 1000, DEF 50, ATK 100, КШ 5%, КУ 50%, МС (EM) 0, all five resistances 10%.
+- Implemented as `Core/Stats/CombatStatsProfile.cs` (SO, config-only per §46) + `ApplyTo(StatContainer)`. Because SO data persists between runs, runtime mutation must go through `StatContainer` (the separate stats class), never by writing back to the SO.
+- Resistances are now real stats (user choice): 5 values **appended** to `StatType` (serialized members must not shift); `DamageManager` step 13 reads the target's per-element stat — closes the §17 deferral row in [[09 - Known Gaps and Deferred]]. `BASE_RESISTANCE` constant deleted.
+- Note for balance tests: base set has КУ 50% → a crit hit is 85 (100×1.5×0.9−50), identical to a non-crit Vapor hit. The test profile asset should keep КД 100% so crit (130) stays distinguishable from Vapor (85) in the console — the in-game base profile remains 50%.
+- `AuraDamageTestDriver` no longer hardcodes stats; it has `playerProfile`/`enemyProfile` SO refs. **Scene step done 2026-12-01** (compile confirmed by the user's Play run): `Assets/Data/BaseStatsProfile.asset` (defaults, КД 50%) and `Assets/Data/TestStatsProfile.asset` (КД 100%) created via `script eval`, both assigned to the driver, scene saved. Live Play-mode check: enemy HP 1000→960 on a forced-no-crit status Pyro hit (= 40, pipeline math), stats read back exactly as configured, zero console errors.
+
+- Side effect of step-13-as-stat: old demo/test scripts (`Test/BasicCombatTest.cs`, `Test/CombatExample.cs`) never seed the new resistance stats, so their targets get **0%** resistance instead of the old flat 10%. **User decision 2026-12-01: do not migrate.** Verified all 8 legacy candidates (`Test/CombatTest · CombatTestManager · ElementalCombatDemo · BasicCombatTest · CombatExample`, `Demo/SimpleCombatTest · PlayerController · EnemyController`) are unused — zero scene/prefab GUID references, zero active-code refs — and added a `// LEGACY` header to each so they are skipped when reading. See [[12 - File Inventory]].
 
 ## Standing rules from the user
 

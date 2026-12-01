@@ -8,13 +8,12 @@ public class AuraDamageTestDriver : MonoBehaviour
     [SerializeField] private PlayerCombatant player;
     [SerializeField] private EnemyCombatant enemy;
 
-    // User-confirmed test stats (2026-11-29): 1000 HP, 100 ATK, 50 DEF,
-    // 5% crit chance, 100% crit damage (fractions 0.05 / 1.0), 0 EM, no extra affixes.
-    private const float TEST_HP = 1000f;
-    private const float TEST_ATK = 100f;
-    private const float TEST_DEF = 50f;
-    private const float TEST_CRIT_CHANCE = 0.05f;
-    private const float TEST_CRIT_DAMAGE = 1.0f;
+    // Stats are loaded from ScriptableObject profiles (spec sec. 46: config data in
+    // SOs; runtime changes go through StatContainer). The test profile keeps crit
+    // damage at 100% so a crit (130) stays distinguishable from Vapor (85) in the log.
+    [SerializeField] private CombatStatsProfile playerProfile;
+    [SerializeField] private CombatStatsProfile enemyProfile;
+
     private const float TEST_AURA_DURATION = 5.0f;
 
     private void Start()
@@ -24,9 +23,14 @@ public class AuraDamageTestDriver : MonoBehaviour
             Debug.LogError("[AuraTest] player/enemy references are not assigned in the inspector.");
             return;
         }
+        if (playerProfile == null || enemyProfile == null)
+        {
+            Debug.LogError("[AuraTest] stat profiles are not assigned in the inspector.");
+            return;
+        }
 
-        ConfigureCombatant(player);
-        ConfigureCombatant(enemy);
+        playerProfile.ApplyTo(player.stats);
+        enemyProfile.ApplyTo(enemy.stats);
         player.ResetHealth();
         enemy.ResetHealth();
 
@@ -72,16 +76,6 @@ public class AuraDamageTestDriver : MonoBehaviour
                 ResetTest();
             }
         }
-    }
-
-    private void ConfigureCombatant(Combatant combatant)
-    {
-        combatant.stats.SetBaseStat(StatType.HP, TEST_HP);
-        combatant.stats.SetBaseStat(StatType.ATK, TEST_ATK);
-        combatant.stats.SetBaseStat(StatType.DEF, TEST_DEF);
-        combatant.stats.SetBaseStat(StatType.CritChance, TEST_CRIT_CHANCE);
-        combatant.stats.SetBaseStat(StatType.CritDamage, TEST_CRIT_DAMAGE);
-        combatant.stats.SetBaseStat(StatType.EM, 0f);
     }
 
     private void AttackWithPyro()
