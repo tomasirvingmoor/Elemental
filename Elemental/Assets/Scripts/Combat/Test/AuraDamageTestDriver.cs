@@ -14,6 +14,10 @@ public class AuraDamageTestDriver : MonoBehaviour
     [SerializeField] private CombatStatsProfile playerProfile;
     [SerializeField] private CombatStatsProfile enemyProfile;
 
+    // Explicit reaction config (spec sec. 19). Handed to the ReactionSystem singleton
+    // at scene start; without it ProcessReaction refuses to invent behavior.
+    [SerializeField] private ReactionRuleTable reactionRules;
+
     private const float TEST_AURA_DURATION = 5.0f;
 
     private void Start()
@@ -28,6 +32,12 @@ public class AuraDamageTestDriver : MonoBehaviour
             Debug.LogError("[AuraTest] stat profiles are not assigned in the inspector.");
             return;
         }
+        if (reactionRules == null)
+        {
+            Debug.LogError("[AuraTest] reaction rules table is not assigned in the inspector.");
+            return;
+        }
+        ReactionSystem.Instance.rules = reactionRules;
 
         playerProfile.ApplyTo(player.stats);
         enemyProfile.ApplyTo(enemy.stats);

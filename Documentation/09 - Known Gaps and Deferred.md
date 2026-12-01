@@ -28,10 +28,12 @@ Driver `[SerializeField]` refs `player`/`enemy` wired to the two combatants. Sce
 
 ## Spec-required but deliberately deferred (user approved deferral)
 
+> [!info] These items are now tracked as a prioritized plan in [[13 - Backlog]] — this table remains the gap catalog, the backlog is the order of attack.
+
 | Item | §  | Why deferred |
 |---|---|---|
-| **`ReactionRule` refactor** — explicit rule objects instead of `Element→Element` map | §19, §25, §26 | user: "переделать после того как заработает сцена". Current `reactionMap` is the exact shape §19 forbids |
-| **Transformed-aura transitions** (9 rows of §26 + 5 user-confirmed pairs) | §26 | same refactor; needs `ReactionRule` to express "Burning + Hydro → aura None" |
+| **`ReactionRule` refactor** — explicit rule objects instead of `Element→Element` map | §19, §25, §26 | **done 2026-12-01** (`ReactionRule` + `ReactionRuleTable` SOs, `ProcessReaction` rewritten, `reactionMap`/`GetAuraTypeFromElement` deleted, live-verified) |
+| **Transformed-aura transitions** (9 rows of §26 + 5 user-confirmed pairs) | §26 | **done 2026-12-01**: authored as rows of `Assets/Data/ReactionRules.asset` (27 rows) — see [[13 - Backlog]] item 1 for the row list; individual combos not yet re-tested one by one |
 | **Freeze action blocking via state**, not `if (isFrozen)` | §30 | user: "отложить" |
 | **EC registry / carrier-count damage** | §29 | user: "отложить до сцены"; a static `activeCarriers` list already exists but is unused by damage |
 | **ChainSystem** + shared cooldown | §37 | §37 explicitly forbids self-inventing: initiator damage, chain element, whether chain damage can react, death/leave behaviour |
@@ -41,14 +43,14 @@ Driver `[SerializeField]` refs `player`/`enemy` wired to the two combatants. Sce
 
 - **Corrupted asset metadata** — 7 `.meta` files in `Assets/` were 59 bytes of NUL bytes (no GUID), producing 35 console errors: `Assets/Documentation.meta`, `Assets/Documentation/CombatSystemDocumentation.md.meta`, `Assets/Resources/Materials/AuraHighlightMaterial.mat.meta`, `Assets/Resources/Materials/README.txt.meta`, `Assets/Scripts/Combat/Examples.meta`, `Assets/Scripts/Combat/Testing.meta`, `Assets/Shaders/AuraHighlightShader.shader.meta`. Deleted them; Unity regenerated valid GUIDs. Underlying files were fine (UTF-8 Russian text) **except** `AuraHighlightMaterial.mat` which is 0 bytes — deleted, nothing references it in code. **Caveat: the material and the 7 meta files now have *new* GUIDs; any scene/prefab that referenced them by GUID points at nothing.** Grep found no `.unity`/`.prefab`/`.mat` with all-zero GUID references. The old empty `Examples/` and `Testing/` folders are leftovers of the earlier layout — actual code lives in `Test/`.
 - **Expired auras silently blocked new applications** — `ProcessReaction` checked `auraType == None`; now `!IsActive()`.
-- **§21 refresh on same-element status hits** — was a silent no-op; now `AuraTransition(currentAura.auraType, element, 5.0f)` keeps the type and replaces the duration.
+- **§21 refresh on same-element status hits** — was a silent no-op; now `AuraTransition(currentAura.auraType, element, 5.0f)` keeps the type and replaces the duration. (Superseded 2026-12-01 by the same-element **rows** in the rule table — behaviour unchanged, location moved.)
 - **Aura expiry polling** — `AuraController.Tick()` from `Combatant.Update()`, console log + `OnAuraRemoved` + `TriggerAuraChanged(None)`; required to observe aura duration in the test scene. → [[04 - Aura System]]
 
 ## Real bugs found while documenting (fix only with approval — behaviour changes)
 
 > [!bug] `BurningEffect`, `ElectroChargedEffect`, `PyroMarkEffect` build a `DamageRequest` and **never send it** — 3 × `// TODO: Send to DamageManager`. Result: periodic damage silently deals 0, contradicting §29/§31/§36.
 
-> [!bug] `GetAuraTypeFromElement(Element.Anemo) == AuraType.Storm` in **both** `AuraController` and `ReactionSystem`. A raw Anemo status hit therefore creates a Storm aura with no Electro involved, which §23 does not allow.
+> [!bug] ~~`GetAuraTypeFromElement(Element.Anemo) == AuraType.Storm` in **both** `AuraController` and `ReactionSystem`~~ **fixed 2026-12-01** in the §19 refactor: `ReactionSystem`'s copy deleted (aura type now comes from the matched rule), `AuraController`'s returns `AuraType.None` for Anemo. Consequence: a raw Anemo status hit applies **no aura** — a spec gap (no Anemo AuraType in §19), logged as TODO SPEC in [[13 - Backlog]] item 1, not invented around.
 
 > [!bug] `EffectContainer.Update()` can call `OnExpire()` twice (once from base `OnUpdate`, once from the expiry sweep). Safe today; will double-fire the Pyro Mark explosion the moment dead damage requests are wired.
 

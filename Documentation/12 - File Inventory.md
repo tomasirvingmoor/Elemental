@@ -6,7 +6,7 @@ updated: 2026-12-01
 
 # File Inventory
 
-54 .cs files under `Elemental/Assets/Scripts/Combat/` (verified 2026-11-29). Spec section numbers where applicable.
+56 .cs files under `Elemental/Assets/Scripts/Combat/` (54 + ReactionRule/ReactionRuleTable, 2026-12-01). Spec section numbers where applicable.
 
 ## Core — damage & stats
 
@@ -33,8 +33,10 @@ updated: 2026-12-01
 | Elements/Element.cs | enum: Pyro, Hydro, Electro, Anemo, Void (**exactly 5**) | §9 |
 | Elements/AuraType.cs | enum: None, Pyro, Hydro, Electro, Freeze, Burning, Storm — **no ElectroCharged** | §19 |
 | Elements/Aura.cs | single aura value; **expiry via DateTime.Now** (caution) | §19–§21 |
-| Elements/AuraController.cs | ApplyAura/RemoveAura, one-aura rule, GetAuraTypeFromElement (**Anemo bug**) | §19–§26 |
-| Elements/ReactionSystem.cs | reactionMap, ProcessReaction, ReactionType mapping, 1.5× Vapor, Overload detonate action | §22–§33 |
+| Elements/AuraController.cs | ApplyAura/RemoveAura, one-aura rule, GetAuraTypeFromElement (Anemo→None since 2026-12-01; Anemo auras exist only via reaction rules) | §19–§26 |
+| Elements/ReactionSystem.cs | Rule-table lookup (§19 refactor 2026-12-01): guards → `rules.Find(auraType, incoming)` → factory `switch` attaching effects / Overload detonate; `rules` assigned by bootstrap, Void handled pre-table | §22–§33 |
+| Elements/ReactionRule.cs | Serializable config row: requiredAura, incomingElement, reaction, changesAura + new aura fields, damageMultiplier, effectDuration | §19, §46 |
+| Elements/ReactionRuleTable.cs | ScriptableObject list of ReactionRule, `Find(auraType, incoming)` first-match; CreateAssetMenu "Combat/Reaction Rules Table"; instance `Assets/Data/ReactionRules.asset` (27 rows, 2026-12-01) wired into the test driver | §23, §25–§26 |
 | Elements/ReactionType.cs | 7 reactions + Absorption | §23, §26 |
 | Elements/ReactionResult.cs | ReactionResult, AuraTransition | §25–§26 |
 | Elements/EffectInstance.cs | abstract base: OnAttach/OnUpdate/OnExpire/OnDetach/Refresh | §34, §49 |
@@ -68,7 +70,7 @@ updated: 2026-12-01
 | Namespace.cs | comments only — dead file |
 | Beads/Bead.cs · BeadGenerator.cs · BeadLoadout.cs | §44 scaffolding, set bonuses are empty stubs |
 | Editor/CombatantEditor.cs · CombatSystemSetupEditor.cs | inspector / setup helpers |
-| Test/AuraDamageTestDriver.cs | 2026-11-29 test-scene driver: stats loaded from `CombatStatsProfile` SOs (player/enemy profile refs), LMB = Pyro status attack (100 % ATK), H = seed Hydro aura (5 s), R = reset; no FindObjectOfType; all six combat events logged to console |
+| Test/AuraDamageTestDriver.cs | 2026-11-29 test-scene driver: stats loaded from `CombatStatsProfile` SOs, reaction table from a `ReactionRuleTable` SO (assigned in Start; all three refs null-checked, 2026-12-01). LMB = Pyro status attack (100 % ATK), H = seed Hydro aura (5 s), R = reset; no FindObjectOfType; all six combat events logged to console |
 | README.md · SYSTEM_IMPLEMENTATION_SUMMARY.md | stale, contradict current code — superseded by this vault |
 
 Related: [[01 - Architecture]], [[09 - Known Gaps and Deferred]], [[11 - Compile Verification]]

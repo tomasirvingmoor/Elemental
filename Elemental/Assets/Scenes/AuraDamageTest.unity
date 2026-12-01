@@ -320,6 +320,7 @@ MonoBehaviour:
   enemy: {fileID: 255148030}
   playerProfile: {fileID: 11400000, guid: 68a0044c4e87bb242961aa736b213ed8, type: 2}
   enemyProfile: {fileID: 11400000, guid: 68a0044c4e87bb242961aa736b213ed8, type: 2}
+  reactionRules: {fileID: 11400000, guid: 09ebe0d65132b9c449f20add8b36446c, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

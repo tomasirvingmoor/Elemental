@@ -117,9 +117,9 @@ public class AuraController
             case Element.Electro:
                 return AuraType.Electro;
             case Element.Anemo:
-                // Anemo can create different auras depending on reaction
-                // For direct application, we'll use a default
-                return AuraType.Storm;
+                // No Anemo aura exists (spec sec. 19). Anemo only creates auras through
+                // reactions, so a raw Anemo application leaves the target without an aura.
+                return AuraType.None;
             case Element.Void:
                 // Void typically absorbs rather than creates an aura
                 return AuraType.None;

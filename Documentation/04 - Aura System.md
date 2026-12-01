@@ -1,7 +1,7 @@
 ---
 title: Aura System
 tags: [elemental-combat, aura]
-updated: 2026-11-29
+updated: 2026-12-01
 ---
 
 # Aura System (§19–§21)
@@ -43,10 +43,10 @@ Rules honoured:
 - **Duration replaces, never adds** (§21) — same element ⇒ `Refresh(duration)`; 2s remaining + 5s incoming ⇒ 5s. No `+`, no `Mathf.Max`.
 - **No mutation before the calculation finishes** (§20) — `DamageManager` reads the aura at step 5, calculates, and only then applies `auraTransition` at step 19.
 
-> [!bug] `GetAuraTypeFromElement(Element.Anemo)` returns `AuraType.Storm`
-> `AuraController` and `ReactionSystem` both map a *raw* Anemo status hit straight onto `AuraType.Storm`. Anemo is not an aura in §23 — `Storm = Electro + Anemo`. This is inherited from the earlier model and was **not** touched in the cleanup, because it changes observable behaviour and needs a product decision. See [[09 - Known Gaps and Deferred]].
+> [!warning] Fixed 2026-12-01: `GetAuraTypeFromElement(Element.Anemo)` returned `AuraType.Storm`
+> Both `AuraController` and `ReactionSystem` used to map a *raw* Anemo status hit straight onto `AuraType.Storm` — but §23 defines `Storm = Electro + Anemo`, never bare Anemo. The `ReactionSystem` copy is deleted (reactions now come from explicit rules, see [[05 - Reactions]]); `AuraController`'s returns `AuraType.None`. A raw Anemo status hit on a target with no aura therefore leaves **no aura** — §19 has no Anemo `AuraType`, and no replacement was invented (logged as a spec gap, [[13 - Backlog]] item 1). Note that the `ApplyAura(Element, float)` overload is only called by LEGACY demo scripts; the live path is `DamageManager` → `ApplyAura(AuraType, Element, float)`.
 
-## Transformed-aura interactions (§25–§26) — **not implemented yet**
+## Transformed-aura interactions (§25–§26)
 
 The spec's explicit table:
 
@@ -67,6 +67,6 @@ User-confirmed additions (2026-11-27) for pairs the spec does not list:
 - Pyro + Burning → **Burning refreshed**; Anemo + Burning → **Burning refreshed**
 - normal `Electro` aura + Pyro → **Overload**, aura removed
 
-Why deferred: §19 forbids deriving reactions from `Aura.ReactionElement + IncomingElement` alone and requires explicit `ReactionRule` objects. The current `reactionMap` is *exactly* the forbidden shape — it keys `Element → Element`. Rewriting it into `ReactionRule` objects was scheduled **after the scene works**. Until then these combos are partially covered by coincidence (the element pairs happen to map to the right reaction type), but the resulting **aura transitions for transformed auras are not implemented**.
+Why still not live: the §19 refactor made the code able to express these rows (explicit `ReactionRuleTable`, keyed on AuraType — see [[05 - Reactions]]), but **the table asset with the rows is not authored yet** (scene step, [[13 - Backlog]] item 1). Until the rows exist *no combo reacts at all* (first-order included) — the zero-invention behaviour §25 demands.
 
 Related: [[05 - Reactions]], [[10 - Decision Log]]

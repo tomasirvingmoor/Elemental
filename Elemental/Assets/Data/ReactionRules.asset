@@ -1,0 +1,258 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4adc718bed92f8b4084717971faee03b, type: 3}
+  m_Name: ReactionRules
+  m_EditorClassIdentifier: 
+  rules:
+  - requiredAura: 0
+    incomingElement: 0
+    reaction: 0
+    changesAura: 1
+    newAura: 1
+    newAuraElement: 0
+    newAuraDuration: 5
+    damageMultiplier: 1
+    effectDuration: 0
+  - requiredAura: 0
+    incomingElement: 1
+    reaction: 0
+    changesAura: 1
+    newAura: 2
+    newAuraElement: 1
+    newAuraDuration: 5
+    damageMultiplier: 1
+    effectDuration: 0
+  - requiredAura: 0
+    incomingElement: 2
+    reaction: 0
+    changesAura: 1
+    newAura: 3
+    newAuraElement: 2
+    newAuraDuration: 5
+    damageMultiplier: 1
+    effectDuration: 0
+  - requiredAura: 1
+    incomingElement: 0
+    reaction: 0
+    changesAura: 1
+    newAura: 1
+    newAuraElement: 0
+    newAuraDuration: 5
+    damageMultiplier: 1
+    effectDuration: 0
+  - requiredAura: 2
+    incomingElement: 1
+    reaction: 0
+    changesAura: 1
+    newAura: 2
+    newAuraElement: 1
+    newAuraDuration: 5
+    damageMultiplier: 1
+    effectDuration: 0
+  - requiredAura: 3
+    incomingElement: 2
+    reaction: 0
+    changesAura: 1
+    newAura: 3
+    newAuraElement: 2
+    newAuraDuration: 5
+    damageMultiplier: 1
+    effectDuration: 0
+  - requiredAura: 1
+    incomingElement: 1
+    reaction: 1
+    changesAura: 1
+    newAura: 0
+    newAuraElement: 0
+    newAuraDuration: 0
+    damageMultiplier: 1.5
+    effectDuration: 0
+  - requiredAura: 2
+    incomingElement: 0
+    reaction: 1
+    changesAura: 1
+    newAura: 0
+    newAuraElement: 0
+    newAuraDuration: 0
+    damageMultiplier: 1.5
+    effectDuration: 0
+  - requiredAura: 1
+    incomingElement: 2
+    reaction: 2
+    changesAura: 1
+    newAura: 0
+    newAuraElement: 0
+    newAuraDuration: 0
+    damageMultiplier: 1
+    effectDuration: 0
+  - requiredAura: 3
+    incomingElement: 0
+    reaction: 2
+    changesAura: 1
+    newAura: 0
+    newAuraElement: 0
+    newAuraDuration: 0
+    damageMultiplier: 1
+    effectDuration: 0
+  - requiredAura: 2
+    incomingElement: 2
+    reaction: 6
+    changesAura: 1
+    newAura: 0
+    newAuraElement: 0
+    newAuraDuration: 0
+    damageMultiplier: 1
+    effectDuration: 8
+  - requiredAura: 3
+    incomingElement: 1
+    reaction: 6
+    changesAura: 1
+    newAura: 0
+    newAuraElement: 0
+    newAuraDuration: 0
+    damageMultiplier: 1
+    effectDuration: 8
+  - requiredAura: 2
+    incomingElement: 3
+    reaction: 3
+    changesAura: 1
+    newAura: 4
+    newAuraElement: 1
+    newAuraDuration: 8
+    damageMultiplier: 1
+    effectDuration: 0
+  - requiredAura: 1
+    incomingElement: 3
+    reaction: 4
+    changesAura: 1
+    newAura: 5
+    newAuraElement: 0
+    newAuraDuration: 6
+    damageMultiplier: 1
+    effectDuration: 6
+  - requiredAura: 3
+    incomingElement: 3
+    reaction: 5
+    changesAura: 1
+    newAura: 6
+    newAuraElement: 2
+    newAuraDuration: 7
+    damageMultiplier: 1
+    effectDuration: 7
+  - requiredAura: 5
+    incomingElement: 1
+    reaction: 1
+    changesAura: 1
+    newAura: 0
+    newAuraElement: 0
+    newAuraDuration: 0
+    damageMultiplier: 1.5
+    effectDuration: 0
+  - requiredAura: 5
+    incomingElement: 2
+    reaction: 2
+    changesAura: 1
+    newAura: 1
+    newAuraElement: 0
+    newAuraDuration: 5
+    damageMultiplier: 1
+    effectDuration: 0
+  - requiredAura: 5
+    incomingElement: 3
+    reaction: 4
+    changesAura: 1
+    newAura: 5
+    newAuraElement: 0
+    newAuraDuration: 6
+    damageMultiplier: 1
+    effectDuration: 6
+  - requiredAura: 5
+    incomingElement: 0
+    reaction: 4
+    changesAura: 1
+    newAura: 5
+    newAuraElement: 0
+    newAuraDuration: 6
+    damageMultiplier: 1
+    effectDuration: 6
+  - requiredAura: 6
+    incomingElement: 0
+    reaction: 2
+    changesAura: 1
+    newAura: 0
+    newAuraElement: 0
+    newAuraDuration: 0
+    damageMultiplier: 1
+    effectDuration: 0
+  - requiredAura: 6
+    incomingElement: 1
+    reaction: 6
+    changesAura: 1
+    newAura: 3
+    newAuraElement: 2
+    newAuraDuration: 5
+    damageMultiplier: 1
+    effectDuration: 8
+  - requiredAura: 6
+    incomingElement: 2
+    reaction: 5
+    changesAura: 1
+    newAura: 6
+    newAuraElement: 2
+    newAuraDuration: 7
+    damageMultiplier: 1
+    effectDuration: 7
+  - requiredAura: 6
+    incomingElement: 3
+    reaction: 5
+    changesAura: 1
+    newAura: 6
+    newAuraElement: 2
+    newAuraDuration: 7
+    damageMultiplier: 1
+    effectDuration: 7
+  - requiredAura: 4
+    incomingElement: 0
+    reaction: 1
+    changesAura: 1
+    newAura: 2
+    newAuraElement: 1
+    newAuraDuration: 5
+    damageMultiplier: 1.5
+    effectDuration: 0
+  - requiredAura: 4
+    incomingElement: 2
+    reaction: 6
+    changesAura: 1
+    newAura: 0
+    newAuraElement: 0
+    newAuraDuration: 0
+    damageMultiplier: 1
+    effectDuration: 8
+  - requiredAura: 4
+    incomingElement: 1
+    reaction: 3
+    changesAura: 1
+    newAura: 4
+    newAuraElement: 1
+    newAuraDuration: 8
+    damageMultiplier: 1
+    effectDuration: 0
+  - requiredAura: 4
+    incomingElement: 3
+    reaction: 3
+    changesAura: 1
+    newAura: 4
+    newAuraElement: 1
+    newAuraDuration: 8
+    damageMultiplier: 1
+    effectDuration: 0

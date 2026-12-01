@@ -2,7 +2,7 @@
 title: Home
 tags: [moc, elemental-combat]
 project: Elemental
-updated: 2026-11-29
+updated: 2026-12-01
 ---
 
 # Elemental Combat System — Documentation
@@ -18,11 +18,11 @@ updated: 2026-11-29
 
 | Area | State |
 |---|---|
-| Compile | **0 errors, 7 warnings** (verified with Unity's own Roslyn, see [[11 - Compile Verification]]) |
+| Compile | **0 errors, 12 warnings** (verified with Unity's own Roslyn, see [[11 - Compile Verification]]) |
 | Damage pipeline | Implemented per [[02 - Damage Pipeline]] |
 | HP model | `CurrentHP` separate from MaxHP, see [[03 - Stats and HP Model]] |
 | Auras | Working for first-order reactions, see [[04 - Aura System]] |
-| Transformed-aura rules §25–26 | **Deferred**, see [[09 - Known Gaps and Deferred]] |
+| Transformed-aura rules §25–26 | **Implemented 2026-12-01**: §19 refactor (`ReactionRuleTable` SO + factory) and the 27-row `Assets/Data/ReactionRules.asset`, wired in the scene. See [[05 - Reactions]], [[13 - Backlog]] |
 | Scene | **Built 2026-11-29**: `Assets/Scenes/AuraDamageTest.unity` (Main Camera + Player + Enemy, driver refs wired). Vapor boost verified 85 dmg via live-Editor repro |
 
 ## Map of content
@@ -39,6 +39,7 @@ updated: 2026-11-29
 - [[10 - Decision Log]] — user rulings with dates, so nothing gets re-litigated
 - [[11 - Compile Verification]] — how to get a real error list without opening the editor
 - [[12 - File Inventory]] — all 52 `.cs` files and what each declares
+- [[13 - Backlog]] — prioritized plan: ReactionRule refactor §19 (next up), Freeze implementation (§30, awaiting user answers), deferred items
 
 ## Working rules for contributors
 

@@ -1,7 +1,7 @@
 ---
 title: Reactions
 tags: [elemental-combat, reactions]
-updated: 2026-11-28
+updated: 2026-12-01
 ---
 
 # Reactions (§22–§33)
@@ -12,26 +12,30 @@ Exactly **7 reaction types + Absorption**. `ReactionType` = `None, Vapor, Overlo
 
 `ProcessReaction(Aura currentAura, Element incomingElement, DamageData, Combatant source, Combatant target) -> ReactionResult`
 
-Guards in order:
+Guards in order (post-§19-refactor, 2026-12-01):
 1. `!damageData.status` → `ReactionType.None`, **aura untouched** (§10).
-2. `currentAura.auraType == None` → no reaction; apply the incoming element as a fresh aura, duration 5.0s (§22/§23).
-3. `incomingElement == Void` → **Absorption** regardless of element (§23 "any allowed aura + Void").
-4. `reactionMap[currentAura.reactionElement][incomingElement]` → the reaction.
+2. `rules == null` → error log, `None` — no hardcoded fallback (§19: nothing invented when config is missing).
+3. `incomingElement == Void` → **Absorption** if the aura is active, regardless of element (§23 "any allowed aura + Void"); no active aura → plain `None`. Handled before the table because it keys on element, not aura type.
+4. `rules.Find(currentAura.auraType, incomingElement)` → the reaction. **`reactionMap` is deleted** — matching is on `AuraType`, never on `reactionElement` (§19). An inactive aura matches the `requiredAura = None` rows (fresh application). No row matched → `None`, aura untouched (§25 "НЕ придумывать").
 
-## First-order map (`InitializeReactionMap`) — symmetric (§24)
+## The rule table (§19 refactor)
 
-| Pair | Reaction | Aura after | Notes |
+`ReactionRuleTable : ScriptableObject` holds an ordered `List<ReactionRule>`; each row is data: `requiredAura`, `incomingElement`, `reaction`, `changesAura` + `newAura/newAuraElement/newAuraDuration`, `damageMultiplier`, `effectDuration`. `ReactionSystem` turns a matched row into `ReactionResult`: modifier and aura transition from the row; effects (`BurningEffect`/`StormDamageEffect`/`ElectroChargedEffect`) and the Overload detonate delegate from a factory `switch` (they cannot live in an asset). The table instance is `Assets/Data/ReactionRules.asset` — **27 rows, authored 2026-12-01** via CLI `script eval`, assigned to `AuraDamageTestDriver.reactionRules` (scene saved). Vapor live-verified 85 dmg. Full row inventory: [[13 - Backlog]] item 1.
+
+| Row (as designed) | Reaction | Aura after | Notes |
 |---|---|---|---|
-| Pyro ↔ Hydro | Vapor | None | incoming damage ×1.5 — [[08 - Balance Placeholders]] |
-| Pyro ↔ Electro | Overload | None | spawns `OverloadExplosion` via `additionalActions` |
-| Hydro ↔ Anemo | Freeze | `Freeze`, Hydro, 8.0s | §30 blocking deferred |
-| Pyro ↔ Anemo | Burning | `Burning`, Pyro, 6.0s | adds `BurningEffect` |
-| Electro ↔ Anemo | Storm | `Storm`, Electro, 7.0s | adds `StormDamageEffect` |
-| Hydro ↔ Electro | ElectroCharged | None, Electro, 0s | adds `ElectroChargedEffect` (8.0s) — §29: **Effect, never an Aura** |
-| Any aura + Void | Absorption | None | adds `AbsorptionEffect` (10.0s) |
+| Pyro aura + Hydro / Hydro aura + Pyro | Vapor | None | row `damageMultiplier` 1.5 — [[08 - Balance Placeholders]] |
+| Pyro aura + Electro / Electro aura + Pyro | Overload | None | factory adds `OverloadExplosion` via `additionalActions` |
+| Hydro aura + Anemo | Freeze | `Freeze`, Hydro, 8.0s | §30 blocking deferred |
+| Pyro aura + Anemo | Burning | `Burning`, Pyro, 6.0s | factory adds `BurningEffect` |
+| Electro aura + Anemo | Storm | `Storm`, Electro, 7.0s | factory adds `StormDamageEffect` |
+| Hydro aura + Electro / Electro aura + Hydro | ElectroCharged | None (Electro 0s) | factory adds `ElectroChargedEffect` (8.0s) — §29: **Effect, never an Aura** |
+| Any active aura + Void | Absorption | None | code guard (not a row) adds `AbsorptionEffect` (10.0s) |
+| None + Pyro/Hydro/Electro | None | own aura, 5.0s | fresh application; **no None+Anemo row** — no Anemo aura exists (§19), raw Anemo leaves nothing |
+| §21/§25–§26 rows | various | see [[13 - Backlog]] item 1 | same-element refresh + all transformed-aura pairs, explicit per row; §24 symmetry is one-directional for Anemo (no Anemo aura to be the required side) |
 
-> [!note] `reactionMap` is asymmetric in one place
-> `Void` only lists `→ Anemo: Absorption`, but the dedicated Void check in step 3 fires for **any** aura, so the map entry is dead weight rather than a bug.
+> [!note] §24 symmetry
+> Ordinary reactions must not depend on operand order — but for Anemo pairs only one order is reachable in play (Anemo can be incoming, never the standing aura), so the §23 "Anemo + Hydro" spellings collapse onto the same single rows.
 
 ## `ReactionResult` (`Elements/ReactionResult.cs`)
 

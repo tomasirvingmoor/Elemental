@@ -94,4 +94,10 @@ Every ruling made **because the spec is silent, contradictory, or was violated b
 > 2. Before creating a file, search the project for an existing one with the same purpose.
 > 3. Anything unclear in the spec: do **not** invent — re-read the prompt or ask.
 
+## 2026-12-01 — Backlog note created; ReactionRule storage = hybrid SO + factory
+
+- User: keep a backlog, add "figure out Freeze implementation" to it → `[[13 - Backlog]]` (prioritized plan; 09 stays the gap catalog).
+- **ReactionRule refactor architecture (user choice): hybrid — SO table + factory code.** `ReactionRule : ScriptableObject` holds pure data (matchAuraType, incomingElement, resultReaction, new aura type/element, duration, damage multiplier); the matched rule's type-specific behavior (Overload detonate, effect instances, Vapor modifier) is assembled by a factory `switch` in `ReactionSystem` — assets cannot carry delegates. Follows §46 (config in SO), moves the hardcoded 5/6/7/8 s durations into assets, and fixes the Anemo→Storm bug by design (aura type comes from the matched rule). Full plan in [[13 - Backlog]] item 1.
+- Freeze stays **blocked on user answers** (§26 explicitly says ask, §30's "special Freeze resistance" has no defined data model). Questions listed in [[13 - Backlog]] item 2.
+
 Related: [[02 - Damage Pipeline]], [[05 - Reactions]]

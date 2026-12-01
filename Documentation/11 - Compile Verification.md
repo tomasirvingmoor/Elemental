@@ -29,9 +29,15 @@ U=/d/Unityfolder/6000.1.15f1/Editor/Data
 "$U/NetCoreRuntime/dotnet.exe" "$U/DotNetSdkRoslyn/csc.dll" @"$TEMP/combat_check.rsp"
 ```
 
-Current shape: **126 references, 54 source files.** 2026-11-29 (evening): added `Core/Stats/CombatStatsProfile.cs`; rsp list regenerated with `grep -v ... | find -name "*.cs"` — plain LF works for csc from an absolute path. 2026-11-29: added `Library/ScriptAssemblies/Unity.InputSystem.dll` (the new test driver uses the Input System) and `Test/AuraDamageTestDriver.cs`. The saved .rsp at `%TEMP%\combat_check.rsp` is UTF-8 with BOM and **CRLF** — after appending lines normalise: `sed -i 's/\r$//' f && sed -i 's/$/\r/' f`.
+Current shape: **126 references, 56 source files.** 2026-11-29 (evening): added `Core/Stats/CombatStatsProfile.cs`; rsp list regenerated with `grep -v ... | find -name "*.cs"` — plain LF works for csc from an absolute path. 2026-11-29: added `Library/ScriptAssemblies/Unity.InputSystem.dll` (the new test driver uses the Input System) and `Test/AuraDamageTestDriver.cs`. 2026-12-01: added `Elements/ReactionRule.cs` + `Elements/ReactionRuleTable.cs` (§19 refactor); regenerated list written to `%TEMP%\combat_check_new.rsp` from the old header (`grep -v '\.cs"'`) + `find`-listed sources. The saved .rsp at `%TEMP%\combat_check.rsp` is UTF-8 with BOM and **CRLF** — after appending lines normalise: `sed -i 's/\r$//' f && sed -i 's/$/\r/'` (the new LF-only file compiled fine as-is).
 
-## Last run — 2026-11-29 (stats profiles)
+## Last run — 2026-12-01 (ReactionRule refactor)
+
+> [!success] 0 errors, 12 warnings
+>
+> The 11 previous warnings plus 1 × **CS0649** on `Test/AuraDamageTestDriver.cs:19` (`reactionRules`) — same `[SerializeField]` false positive. No new real warnings; the old AuraController/ReactionSystem code did not introduce any.
+
+## Previous run — 2026-11-29 (stats profiles)
 
 > [!success] 0 errors, 11 warnings
 >
