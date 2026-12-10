@@ -53,7 +53,8 @@ public class AuraDamageTestDriver : MonoBehaviour
             onEffectApplied: HandleEffectApplied,
             onAuraChanged: HandleAuraChanged);
 
-        Log("Test scene ready. LMB = Pyro status attack. H = seed Hydro aura (5s) on enemy. R = reset.");
+        Log("Test scene ready. LMB = Pyro status attack. RMB = Anemo status attack. " +
+            "H = seed Hydro aura (5s) on enemy. F = toggle enemy FreezeResistance. R = reset.");
     }
 
     private void OnDestroy()
@@ -74,12 +75,20 @@ public class AuraDamageTestDriver : MonoBehaviour
         {
             AttackWithPyro();
         }
+        if (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
+        {
+            AttackWithAnemo();
+        }
 
         if (Keyboard.current != null)
         {
             if (Keyboard.current.hKey.wasPressedThisFrame)
             {
                 SeedHydroAura();
+            }
+            else if (Keyboard.current.fKey.wasPressedThisFrame)
+            {
+                ToggleEnemyFreezeResistance();
             }
             else if (Keyboard.current.rKey.wasPressedThisFrame)
             {
@@ -90,6 +99,12 @@ public class AuraDamageTestDriver : MonoBehaviour
 
     private void AttackWithPyro()
     {
+        // Spec sec. 30: attacking is an action - a frozen attacker cannot start it.
+        if (!player.CanPerformAction())
+        {
+            Log("Attack blocked: player is frozen.");
+            return;
+        }
         if (player.IsDead || enemy.IsDead)
         {
             Log("Attack ignored: attacker or target is dead.");
@@ -104,11 +119,42 @@ public class AuraDamageTestDriver : MonoBehaviour
         DamageManager.ProcessDamageRequest(new DamageRequest(player, enemy, data));
     }
 
+    private void AttackWithAnemo()
+    {
+        // Freeze tester (spec sec. 30): Hydro aura on the enemy + Anemo hit = Freeze.
+        if (!player.CanPerformAction())
+        {
+            Log("Attack blocked: player is frozen.");
+            return;
+        }
+        if (player.IsDead || enemy.IsDead)
+        {
+            Log("Attack ignored: attacker or target is dead.");
+            return;
+        }
+
+        DamageData data = new DamageData(Element.Anemo, true, DamageSource.Attack);
+        data.AddScaling(StatType.ATK, 1.0f);
+        data.critChance = player.stats.GetStat(StatType.CritChance);
+        data.critDamage = player.stats.GetStat(StatType.CritDamage);
+
+        DamageManager.ProcessDamageRequest(new DamageRequest(player, enemy, data));
+    }
+
     private void SeedHydroAura()
     {
         // Direct aura application (not via damage) to observe reactions and expiry in the console.
         enemy.auraController.ApplyAura(AuraType.Hydro, Element.Hydro, TEST_AURA_DURATION);
         CombatEventManager.Instance.TriggerAuraChanged(enemy, AuraType.Hydro);
+    }
+
+    private void ToggleEnemyFreezeResistance()
+    {
+        // Spec sec. 30 test path: with the boolean stat on, a Freeze on the enemy keeps
+        // aura + visual but stops blocking actions.
+        float current = enemy.stats.GetStat(StatType.FreezeResistance);
+        enemy.stats.SetBaseStat(StatType.FreezeResistance, current >= 0.5f ? 0f : 1f);
+        Log($"Enemy FreezeResistance -> {(enemy.stats.GetStat(StatType.FreezeResistance) >= 0.5f ? "ON" : "OFF")}");
     }
 
     private void ResetTest()

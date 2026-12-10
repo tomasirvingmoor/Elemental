@@ -1,7 +1,7 @@
 ---
 title: Effects
 tags: [elemental-combat, effects]
-updated: 2026-11-28
+updated: 2026-12-02
 ---
 
 # Effect System (§34–§36)
@@ -20,7 +20,7 @@ Virtual lifecycle: `OnAttach()`, `OnUpdate(deltaTime)`, `OnExpire()`, `OnDetach(
 
 `AddEffect` — if an effect of the **same Type** exists, `Refresh()` is called instead of adding a duplicate (§29 "no stacking"). Also `RemoveEffect`, `HasEffect<T>`, `GetEffect<T>`, `ClearAllEffects`. Ticks all effects in `Update()` and removes expired ones back-to-front.
 
-## The five effect classes
+## The effect classes
 
 | Class | Created by | What it does today | Wired into damage? |
 |---|---|---|---|
@@ -28,7 +28,11 @@ Virtual lifecycle: `OnAttach()`, `OnUpdate(deltaTime)`, `OnExpire()`, `OnDetach(
 | `ElectroChargedEffect` | `ReactionSystem` (EC, 8.0s) | 0.5s tick, static `activeCarriers` list, crit 0.2/1.0, `20 + savedEM*0.3 + carriers*5` | **No — dead request** |
 | `StormDamageEffect` | `ReactionSystem` (Storm, 7.0s) | exposes `GetCritDamageBonus() = 20 + EM/10` | **Yes** — `DamageManager` reads it on crit |
 | `AbsorptionEffect` | `ReactionSystem` (Void, 10.0s) | stores absorbed element, `GetDamageBonus() = 10 + EM*0.2` | **No — never consulted** |
+| `FreezeEffect` | `ReactionSystem` (Freeze rows, duration = row's `newAuraDuration` = 2.5s) | §30 action lock: `BlocksActions` = active AND target's `StatType.FreezeResistance < 0.5`; icy tint on the target `SpriteRenderer`, restored on expire/detach | n/a — gates actions via `Combatant.CanPerformAction()`, not damage |
 | `PyroMarkEffect` | nothing in the combat system (only `Test/CombatExample` constructs one manually) | counts hits, on expire builds Hydro `DamageData` with ATK scaling 0.7/1.0/1.5 | **No — dead request** |
+
+> [!info] FreezeEffect separation of concerns (user design 2026-12-02)
+> The Freeze **aura** stays in `AuraController` (elemental aura, sec. 19); `FreezeEffect` is the runtime **state** that blocks movement/attacks/actions and owns the visual; `EffectContainer` owns its lifecycle. Systems never check `auraType == Freeze` or effect types directly — the single gate is `Combatant.CanPerformAction()` (dead OR no blocking freeze). Repeat application refreshes the lock through `EffectContainer.AddEffect → Refresh` (remainingTime = incoming duration, sec. 21). See [[10 - Decision Log]] 2026-12-02.
 
 > [!bug] `BurningEffect.Tick()`, `ElectroChargedEffect.Tick()` and `PyroMarkEffect.TriggerMarkExplosion()` never send their request
 > Each ends with a comment `// TODO: Send to DamageManager for processing` and simply drops the `DamageRequest`. So **Burning and Electro-Charged currently deal zero damage**, even though §31 and §29 explicitly require periodic damage through the shared `DamageManager`. This is inherited code, not a new regression. The fix is one line each (`DamageManager.ProcessDamageRequest(request);`), but it changes live behaviour and belongs with the scene test — tracked in [[09 - Known Gaps and Deferred]].

@@ -5,7 +5,7 @@ public static class CombatConstants
     public const float HYDRO_AURA_DURATION = 5.0f;
     public const float ELECTRO_AURA_DURATION = 5.0f;
     public const float BURNING_AURA_DURATION = 6.0f;
-    public const float FREEZE_AURA_DURATION = 8.0f;
+    public const float FREEZE_AURA_DURATION = 2.5f; // user ruling 2026-12-02 (was 8.0)
     public const float STORM_AURA_DURATION = 7.0f;
     
     // Standard durations for effects

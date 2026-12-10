@@ -96,6 +96,18 @@ public class Combatant : MonoBehaviour
         // Damage is applied by DamageManager; kept as an overridable hook.
     }
 
+    // Spec sec. 30: the frozen state lives in FreezeEffect; every action system
+    // (player input, AI, future skills/dashes) asks this one gate instead of
+    // checking aura types itself.
+    public bool CanPerformAction()
+    {
+        if (IsDead)
+            return false;
+
+        var freeze = effectContainer != null ? effectContainer.GetEffect<FreezeEffect>() : null;
+        return freeze == null || !freeze.BlocksActions;
+    }
+
     public virtual void Die()
     {
         Debug.Log($"{gameObject.name} has died.");

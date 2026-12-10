@@ -1,7 +1,7 @@
 ---
 title: Architecture
 tags: [elemental-combat, architecture]
-updated: 2026-11-28
+updated: 2026-12-02
 ---
 
 # Architecture
@@ -21,7 +21,7 @@ updated: 2026-11-28
 | `Effects/` | `ReactionEffectHandler` | **Visuals only**, despite the folder name |
 | `Visuals/` | `AuraParticleSystem` | Cosmetic |
 | `Beads/` | `Bead`, `BeadGenerator`, `BeadLoadout` | §40–§44, mostly scaffolding |
-| `Input/` | `PlayerMovement` | Demo input |
+| `Input/` | `PlayerMovement` | Movement module (`Movement_Prompt.txt`, 2026-12-02); stamina lives in `Core/Stamina/` |
 | `UI/` | `CombatUI`, `HealthBar` | Reads HP via [[03 - Stats and HP Model]] |
 | `Demo/` | `PlayerController`, `EnemyController`, `SimpleCombatTest` | Hand-testable behaviour |
 | `Test/` | `CombatTest`, `BasicCombatTest`, `CombatExample`, `ElementalCombatDemo`, `CombatTestManager` | §53 test harnesses |

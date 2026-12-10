@@ -1,7 +1,7 @@
 ---
 title: Compile Verification
 tags: [elemental-combat, tooling]
-updated: 2026-11-29
+updated: 2026-12-02
 ---
 
 # Compile Verification (without opening Unity)
@@ -29,9 +29,15 @@ U=/d/Unityfolder/6000.1.15f1/Editor/Data
 "$U/NetCoreRuntime/dotnet.exe" "$U/DotNetSdkRoslyn/csc.dll" @"$TEMP/combat_check.rsp"
 ```
 
-Current shape: **126 references, 56 source files.** 2026-11-29 (evening): added `Core/Stats/CombatStatsProfile.cs`; rsp list regenerated with `grep -v ... | find -name "*.cs"` — plain LF works for csc from an absolute path. 2026-11-29: added `Library/ScriptAssemblies/Unity.InputSystem.dll` (the new test driver uses the Input System) and `Test/AuraDamageTestDriver.cs`. 2026-12-01: added `Elements/ReactionRule.cs` + `Elements/ReactionRuleTable.cs` (§19 refactor); regenerated list written to `%TEMP%\combat_check_new.rsp` from the old header (`grep -v '\.cs"'`) + `find`-listed sources. The saved .rsp at `%TEMP%\combat_check.rsp` is UTF-8 with BOM and **CRLF** — after appending lines normalise: `sed -i 's/\r$//' f && sed -i 's/$/\r/'` (the new LF-only file compiled fine as-is).
+Current shape: **126 references, 58 source files** (movement phase 2026-12-02: +`Core/Stamina/StaminaSystem.cs`; `Elements/FreezeEffect.cs` 2026-12-02). 2026-11-29 (evening): added `Core/Stats/CombatStatsProfile.cs`; rsp list regenerated with `grep -v ... | find -name "*.cs"` — plain LF works for csc from an absolute path. 2026-11-29: added `Library/ScriptAssemblies/Unity.InputSystem.dll` (the new test driver uses the Input System) and `Test/AuraDamageTestDriver.cs`. 2026-12-01: added `Elements/ReactionRule.cs` + `Elements/ReactionRuleTable.cs` (§19 refactor); regenerated list written to `%TEMP%\combat_check_new.rsp` from the old header (`grep -v '\.cs"'`) + `find`-listed sources. The saved .rsp at `%TEMP%\combat_check.rsp` is UTF-8 with BOM and **CRLF** — after appending lines normalise: `sed -i 's/\r$//' f && sed -i 's/$/\r/'` (the new LF-only file compiled fine as-is).
 
-## Last run — 2026-12-01 (ReactionRule refactor)
+## Last run — 2026-12-02 (Freeze §30 + movement/stamina)
+
+> [!success] 0 errors, 12 warnings (identical set to before — 58 sources)
+>
+> rsp chain: `combat_check_new.rsp` (56) → `combat_freeze.rsp` (57) → `combat_move.rsp` (58), each regenerated as header (`grep -v '\.cs"'`) + fresh `find`. New `[SerializeField]` fields carry initializers, so no extra CS0649.
+
+## Previous run — 2026-12-01 (ReactionRule refactor)
 
 > [!success] 0 errors, 12 warnings
 >

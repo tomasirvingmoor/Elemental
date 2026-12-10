@@ -1,0 +1,1543 @@
+
+# Задача: реализовать архитектуру навыков, оружия и контейнера навыков
+
+Необходимо спроектировать и реализовать фундаментальную систему навыков.
+
+Это один из центральных слоёв будущей боевой системы, поэтому особенно важно не создавать временное решение, которое потом придётся полностью переписывать.
+
+Главная идея:
+
+> **Оружие является частным случаем Skill.**
+
+Отдельной параллельной системы Weapon и Skill быть не должно.
+
+---
+
+# 1. Основная модель
+
+В игре существует сущность:
+
+```text
+Skill
+```
+
+Она описывает доступное игроку действие.
+
+У Skill есть:
+
+1. визуальная часть;
+2. данные скейлов/результата;
+3. Behaviour — игровое поведение.
+
+Концептуально:
+
+```text
+Skill
+├── Visual
+├── Scaling
+└── Behaviour
+```
+
+При этом это три разных ответственности.
+
+---
+
+# 2. SkillType
+
+Каждый Skill имеет тип:
+
+```text
+SkillType
+├── Weapon
+├── Elemental
+└── Dodge
+```
+
+Архитектура должна быть расширяемой для будущих типов.
+
+Не делать систему так, чтобы добавление нового типа навыка требовало переписывать огромное количество `if/else`.
+
+---
+
+# 3. SkillContainer
+
+На персонаже существует:
+
+```text
+SkillContainer
+```
+
+Он содержит экипированные навыки.
+
+Слоты:
+
+```text
+WeaponSlot
+
+ElementalSlot1
+ElementalSlot2
+ElementalSlot3
+
+DodgeSlot
+```
+
+То есть:
+
+```text
+SkillContainer
+├── Weapon
+├── Elemental 1
+├── Elemental 2
+├── Elemental 3
+└── Dodge
+```
+
+---
+
+# 4. Ограничение типов слотов
+
+Каждый слот принимает только соответствующий `SkillType`.
+
+```text
+WeaponSlot
+    → SkillType.Weapon
+
+ElementalSlot1
+    → SkillType.Elemental
+
+ElementalSlot2
+    → SkillType.Elemental
+
+ElementalSlot3
+    → SkillType.Elemental
+
+DodgeSlot
+    → SkillType.Dodge
+```
+
+Например:
+
+```text
+Weapon Skill → WeaponSlot       ✓
+Weapon Skill → ElementalSlot    ✗
+
+Elemental Skill → ElementalSlot ✓
+Elemental Skill → WeaponSlot    ✗
+
+Dodge Skill → DodgeSlot         ✓
+Dodge Skill → WeaponSlot        ✗
+```
+
+Любой `Elemental Skill` можно установить в любой из трёх Elemental Slot.
+
+Ограничение должно проверяться технически внутри контейнера, а не только через UI.
+
+---
+
+# 5. SkillContainer является точкой доступа к навыкам
+
+`SkillContainer` — это не просто список полей.
+
+Он является основной точкой доступа к экипированным навыкам.
+
+Он должен позволять:
+
+```text
+GetWeaponSkill()
+GetElementalSkill(slot)
+GetDodgeSkill()
+```
+
+и инициировать использование навыка.
+
+Конкретные названия методов выбрать исходя из существующего проекта.
+
+Важно:
+
+> `SkillContainer` не должен содержать игровую логику конкретных навыков.
+
+Он не должен знать:
+
+```text
+как работает меч;
+как работает огненный шар;
+что делает Hydro Skill;
+сколько урона наносит атака;
+какие эффекты накладывает конкретный Skill.
+```
+
+Он только предоставляет соответствующий Skill.
+
+---
+
+# 6. SkillContainer должен позволять заменять экипированные навыки
+
+Контейнер должен технически поддерживать замену навыков.
+
+Например:
+
+```text
+ElementalSlot1
+    FireballSkill
+        ↓
+    HydroSkill
+```
+
+или:
+
+```text
+WeaponSlot
+    FireSword
+        ↓
+    IceSword
+```
+
+Но при установке обязательно должна проверяться совместимость `SkillType`.
+
+Установка должна быть атомарной:
+
+```text
+SetSkill(slot, skill)
+```
+
+Если тип несовместим:
+
+```text
+операция отклоняется
+```
+
+и существующий Skill остаётся на месте.
+
+---
+
+# 7. SkillContainer не определяет, можно ли использовать Skill
+
+Это принципиально.
+
+Контейнер только предоставляет Skill.
+
+Например:
+
+```text
+SkillContainer
+      ↓
+GetElementalSkill(1)
+      ↓
+FireballSkill
+```
+
+Дальше сам Skill / его Behaviour решает:
+
+```text
+можно ли сейчас выполнить действие;
+есть ли cooldown;
+есть ли необходимые ресурсы;
+находится ли персонаж в подходящем состоянии;
+какие условия должны быть выполнены.
+```
+
+Не создавать внутри `SkillContainer`:
+
+```text
+if (skill is Weapon)
+...
+if (skill is Elemental)
+...
+if (cooldown > 0)
+...
+if (stamina < ...)
+...
+```
+
+Это нарушает ответственность контейнера.
+
+---
+
+# 8. PlayerCombat не должен знать внутреннее устройство Skill
+
+Существующий `PlayerCombat` не должен содержать знания:
+
+```text
+меч имеет Normal 1;
+меч имеет Normal 2;
+меч имеет Charged;
+меч имеет Dodge Attack.
+```
+
+Это принадлежит самому Weapon Skill.
+
+Например:
+
+```text
+PlayerCombat
+    ↓
+"использовать Weapon Slot"
+    ↓
+SkillContainer
+    ↓
+Weapon Skill
+    ↓
+Behaviour
+```
+
+PlayerCombat не должен делать:
+
+```text
+if weapon:
+    NormalAttack()
+
+if charged:
+    ChargedAttack()
+
+if dodge:
+    DodgeAttack()
+```
+
+Он должен работать с абстракцией Skill.
+
+---
+
+# 9. Один Skill может иметь несколько способов использования
+
+Skill может определять несколько действий в зависимости от способа ввода.
+
+Например, Weapon Skill:
+
+```text
+Quick release
+    ↓
+Normal Attack
+
+Hold
+    ↓
+Charged Attack
+
+Release during dodge
+    ↓
+Dodge Attack
+```
+
+Но это только пример.
+
+Другой Skill может иметь:
+
+```text
+Quick
+    ↓
+Fireball
+
+Hold
+    ↓
+Charged Fireball
+```
+
+Другой:
+
+```text
+Quick
+    ↓
+Explosion
+```
+
+Другой:
+
+```text
+Quick
+    ↓
+Summon
+```
+
+Поэтому не создавать глобальную систему:
+
+```text
+Quick = Normal
+Hold = Charged
+Dodge = DodgeAttack
+```
+
+Это должно определяться конкретным Skill.
+
+---
+
+# 10. Skill владеет своим Combo
+
+Если Skill имеет комбо, именно Skill/его Behaviour хранит состояние комбо.
+
+Например:
+
+```text
+FireSwordSkill
+    ↓
+Normal
+    ↓
+Combo 1
+    ↓
+Combo 2
+    ↓
+Combo 1
+    ↓
+Combo 2
+```
+
+`PlayerCombat` не должен хранить:
+
+```text
+normalAttackIndex
+```
+
+для всех видов оружия.
+
+Другой Skill может иметь:
+
+```text
+1 → 2 → 3 → 4
+```
+
+или:
+
+```text
+1 → 2
+```
+
+или вообще не иметь комбо.
+
+---
+
+# 11. Skill состоит из трёх основных частей
+
+## 11.1 Visual
+
+Визуальная часть содержит всё, что относится к отображению:
+
+- Animation Clips;
+- Animator;
+- спрайты;
+- VFX;
+- SFX;
+- точки появления эффектов;
+- другие визуальные ресурсы.
+
+Это продолжение уже реализуемой Animator-based системы оружия.
+
+Visual не отвечает за:
+
+- урон;
+- HP;
+- реакции;
+- cooldown;
+- игровые эффекты;
+- изменение характеристик.
+
+---
+
+# 12. Scaling Data
+
+Вторая часть:
+
+```text
+ScalingData
+```
+
+Это отдельный `ScriptableObject`.
+
+Он описывает **параметры конкретного результата навыка**.
+
+Он не должен описывать механику поведения.
+
+Например, для Fire Sword:
+
+```text
+Normal 1
+    Scaling:
+        ATK × 1.00
+    Element:
+        Pyro
+    Status:
+        false
+
+Normal 2
+    Scaling:
+        ATK × 1.50
+    Element:
+        Pyro
+    Status:
+        true
+    Stamina Cost:
+        20
+
+Charged
+    Scaling:
+        ATK × 2.00
+    Element:
+        Pyro
+    Status:
+        true
+
+Dodge Attack
+    Scaling:
+        ATK × 2.00
+    Element:
+        Pyro
+    Status:
+        true
+```
+
+Значения являются примером текущего тестового оружия.
+
+Если значение ещё не является окончательным балансом:
+
+```text
+TODO / BALANCE PLACEHOLDER
+```
+
+---
+
+# 13. ScalingData не выполняет действие
+
+Очень важно:
+
+`ScalingData` не должен:
+
+```text
+двигать персонажа;
+запускать Animator;
+искать врагов;
+наносить урон;
+создавать эффекты;
+управлять cooldown.
+```
+
+Он только предоставляет данные.
+
+Например:
+
+```text
+ScalingData
+    ↓
+ATK × 1.5
+Pyro
+Status = true
+```
+
+Дальше Behaviour использует эти данные для формирования результата действия.
+
+---
+
+# 14. Scaling должен поддерживать существующую систему Damage
+
+Не создавать отдельную систему расчёта урона внутри Skill.
+
+Skill должен в будущем сформировать данные для существующего:
+
+```text
+DamageRequest
+```
+
+а окончательный расчёт выполняет существующий `DamageManager`.
+
+То есть:
+
+```text
+Skill Behaviour
+    ↓
+ScalingData
+    ↓
+DamageData / DamageRequest
+    ↓
+DamageManager
+```
+
+Не делать:
+
+```text
+Skill
+    ↓
+calculate damage
+    ↓
+target.HP -= damage
+```
+
+---
+
+# 15. Skill Behaviour
+
+Третья часть:
+
+```text
+SkillBehaviour
+```
+
+Это игровая логика конкретного Skill.
+
+Именно вокруг Behaviour строится поведение навыка.
+
+Например:
+
+```text
+FireSwordBehaviour
+```
+
+может определять:
+
+- как работает Normal Combo;
+- как запускается Charged;
+- как работает Dodge Attack;
+- когда можно применять Skill;
+- какие ресурсы нужны;
+- какие игровые эффекты возникают после попадания;
+- какие дополнительные действия происходят при определённых условиях.
+
+Но Behaviour не должен самостоятельно превращаться в универсальный контейнер всех эффектов и таймеров.
+
+---
+
+# 16. Behaviour и EffectContainer
+
+Сохраняем существующую архитектуру эффектов.
+
+Если навык говорит:
+
+> при попадании мечом увеличить ATK на 20 на 5 секунд, эффект не складывается
+
+это не означает, что `FireSwordBehaviour` должен сам хранить:
+
+```text
+timer = 5;
+attackBonus = 20;
+```
+
+Вместо этого:
+
+```text
+FireSwordBehaviour
+        ↓
+успешное попадание
+        ↓
+Apply Effect
+        ↓
+EffectContainer
+        ↓
+AttackBonusEffect
+```
+
+`AttackBonusEffect` уже отвечает за:
+
+- длительность;
+- таймер;
+- применение модификатора;
+- снятие модификатора;
+- замену/обновление существующего эффекта.
+
+Таким образом сохраняется существующая архитектура:
+
+```text
+SkillBehaviour
+       ↓
+EffectContainer
+       ↓
+EffectInstance
+```
+
+---
+
+# 17. Эффекты не должны быть зашиты внутрь SkillContainer
+
+`SkillContainer` не знает:
+
+```text
+Burning;
+Freeze;
+AttackBonusEffect;
+ElectroCharged;
+PyroMark;
+```
+
+Он только предоставляет Skill.
+
+---
+
+# 18. Новый слой: Skill Execution / Skill Resolver
+
+Между:
+
+```text
+"использовать Skill"
+```
+
+и:
+
+```text
+"выполнить действие Skill"
+```
+
+необходимо создать отдельный слой.
+
+Назначение:
+
+> определить, **какое действие реально должно быть выполнено в данный момент**.
+
+Концептуально:
+
+```text
+Input
+   ↓
+SkillContainer
+   ↓
+SkillExecution / SkillResolver
+   ↓
+Action
+   ↓
+SkillBehaviour
+```
+
+---
+
+# 19. Зачем нужен SkillExecution / SkillResolver
+
+В обычной ситуации:
+
+```text
+WeaponSlot
+    ↓
+FireSwordSkill
+    ↓
+NormalAttack
+```
+
+Но другой Skill может временно изменить то, что произойдёт при следующем использовании определённого слота.
+
+Например:
+
+```text
+Elemental Skill
+    ↓
+создаёт временное правило
+    ↓
+следующее использование Weapon
+    ↓
+не FireSword Normal
+    ↓
+Hydro Weapon Strike
+```
+
+После выполнения временного действия:
+
+```text
+Hydro Weapon Strike
+    ↓
+override consumed
+    ↓
+WeaponSlot снова использует FireSword
+```
+
+При этом:
+
+> **FireSword физически не заменяется в SkillContainer.**
+
+---
+
+# 20. Временная замена Skill
+
+Нужна возможность временно изменить результат использования слота без изменения самого содержимого контейнера.
+
+Пример:
+
+```text
+SkillContainer
+    WeaponSlot = FireSword
+```
+
+После применения особого Elemental Skill:
+
+```text
+SkillContainer
+    WeaponSlot = FireSword
+```
+
+остаётся неизменным.
+
+Но:
+
+```text
+SkillExecution
+    ↓
+WeaponSlot
+    ↓
+Temporary Override
+    ↓
+HydroWeaponStrike
+```
+
+Выполняется временный Skill/Action.
+
+После выполнения:
+
+```text
+Temporary Override
+    ↓
+removed
+```
+
+и снова:
+
+```text
+WeaponSlot
+    ↓
+FireSword
+```
+
+---
+
+# 21. Override не должен менять контейнер
+
+Запрещено реализовывать временную замену так:
+
+```text
+SetWeaponSkill(HydroWeaponStrike)
+...
+SetWeaponSkill(FireSword)
+```
+
+Это создаёт неправильную семантику и может привести к проблемам с сохранением/экипировкой/состоянием.
+
+Контейнер должен продолжать хранить:
+
+```text
+WeaponSlot = FireSword
+```
+
+Override должен находиться в отдельном execution/resolution слое.
+
+---
+
+# 22. Пример Hydro-атаки
+
+Представим:
+
+```text
+HydroSkill
+```
+
+Его Behaviour делает:
+
+```text
+использование HydroSkill
+        ↓
+создать временный Weapon Action
+        ↓
+следующее использование Weapon Slot
+        ↓
+Hydro strike вокруг персонажа
+```
+
+Игрок выполняет действие.
+
+Вместо обычной атаки мечом происходит:
+
+```text
+Hydro Strike
+    ↓
+круговая атака вокруг персонажа
+    ↓
+Damage
+    ↓
+temporary override заканчивается
+```
+
+После этого:
+
+```text
+WeaponSlot
+    ↓
+FireSword
+```
+
+и обычное оружие снова работает как раньше.
+
+---
+
+# 23. Override должен быть расширяемым
+
+Не проектировать систему только под:
+
+```text
+"следующая атака оружия"
+```
+
+В дальнейшем могут понадобиться:
+
+```text
+следующее использование Weapon
+следующее использование ElementalSlot1
+следующее использование любого Elemental Skill
+следующая Normal Attack
+следующая атака определённого типа
+временная замена действия на несколько применений
+временная замена на определённое время
+```
+
+Поэтому необходимо создать обобщённый механизм временного изменения разрешаемого действия.
+
+Но:
+
+> **Не реализовывать все эти варианты сейчас.**
+
+Сделать архитектуру, которую можно расширить без переписывания `SkillContainer`.
+
+---
+
+# 24. Важное различие: Skill и Action
+
+Необходимо провести чёткую границу между:
+
+```text
+Skill
+```
+
+и:
+
+```text
+Action
+```
+
+`Skill` — это доступная сущность/способность.
+
+`Action` — конкретное выполнение этой способности.
+
+Например:
+
+```text
+FireSwordSkill
+    ↓
+Normal Attack #1
+```
+
+Это один Skill и конкретное действие.
+
+Следующий вызов:
+
+```text
+FireSwordSkill
+    ↓
+Normal Attack #2
+```
+
+А временный override может привести к:
+
+```text
+WeaponSlot
+    ↓
+FireSwordSkill
+    ↓
+temporary execution rule
+    ↓
+HydroWeaponStrikeAction
+```
+
+Не обязательно буквально создавать отдельный класс `Action` для каждого удара.
+
+Главное — сохранить концептуальное разделение:
+
+```text
+Skill
+    = что игрок умеет использовать
+
+Action
+    = что конкретно произошло при использовании
+```
+
+---
+
+# 25. Skill должен самостоятельно сообщать, можно ли его использовать
+
+Например:
+
+```text
+Skill.TryUse(context)
+```
+
+или эквивалентный API.
+
+Skill/Behaviour может вернуть:
+
+```text
+CanExecute
+```
+
+и причину отказа.
+
+Например:
+
+```text
+Cooldown
+NotEnoughStamina
+InvalidState
+Blocked
+```
+
+Но конкретный API выбрать после изучения существующей архитектуры.
+
+Главное:
+
+```text
+SkillContainer
+    ≠
+место проверки игровых условий
+```
+
+---
+
+# 26. Оружие — обычный Skill с особенностями
+
+Fire Sword должен выглядеть примерно так:
+
+```text
+FireSwordSkill
+├── SkillType = Weapon
+├── Visual
+│    ├── Animator
+│    ├── Sprite
+│    ├── VFX
+│    └── SFX
+│
+├── ScalingData
+│    ├── Normal1
+│    ├── Normal2
+│    ├── Charged
+│    └── Dodge
+│
+└── Behaviour
+     └── FireSwordBehaviour
+```
+
+Оружие:
+
+- доступно постоянно;
+- не имеет обычного cooldown использования;
+- может иметь условия конкретных действий;
+- Charged Attack расходует Stamina;
+- Normal Attack не должен автоматически считаться расходующим Stamina, если это не указано в его Scaling/Action Data;
+- Dodge Attack имеет свою механику использования.
+
+Не переносить эти правила в `SkillContainer`.
+
+---
+
+# 27. Визуал не должен знать Scaling
+
+Например:
+
+```text
+Animator
+```
+
+не должен знать:
+
+```text
+100% ATK
+150% ATK
+Pyro
+Status
+20 Stamina
+```
+
+Визуальная часть получает только информацию, необходимую для воспроизведения визуального действия.
+
+---
+
+# 28. Scaling не должен знать Visual
+
+Например:
+
+```text
+ScalingData
+```
+
+не должен знать:
+
+```text
+AnimationClip
+Animator
+SpriteRenderer
+TrailRenderer
+AudioClip
+```
+
+---
+
+# 29. Behaviour связывает части
+
+Behaviour является координатором поведения конкретного Skill.
+
+Например:
+
+```text
+FireSwordBehaviour
+      │
+      ├── определяет действие
+      │
+      ├── получает ScalingData
+      │
+      ├── запускает Visual
+      │
+      ├── в будущем активирует Hitbox
+      │
+      ├── формирует DamageRequest
+      │
+      └── применяет Effects
+```
+
+Но не превращать Behaviour в God Object.
+
+Если часть логики уже принадлежит существующей системе:
+
+```text
+DamageManager
+EffectContainer
+PlayerFacing
+PlayerMovement
+StaminaSystem
+```
+
+использовать существующую систему.
+
+---
+
+# 30. Stamina
+
+Заряженная атака оружия должна использовать существующий:
+
+```text
+StaminaSystem
+```
+
+Не создавать вторую систему стамины.
+
+Skill/Behaviour должен запросить расход:
+
+```text
+TryConsumeStamina(...)
+```
+
+а `StaminaSystem` остаётся независимым от Skill.
+
+---
+
+# 31. Направление атак
+
+Существующая система `PlayerFacing` продолжает быть источником направления взгляда.
+
+Для обычной/заряженной атаки:
+
+```text
+PlayerFacing
+    ↓
+AttackDirectionAtStart
+```
+
+Для dodge:
+
+```text
+PlayerMovement
+    ↓
+DodgeDirection
+```
+
+Skill не должен создавать собственную систему направления.
+
+---
+
+# 32. Animator
+
+Система визуальных Skill должна использовать уже разработанную Animator-based архитектуру.
+
+Не возвращаться к программному `Transform.Lerp` как основной системе.
+
+Skill Visual должен запускать соответствующий Animation Clip.
+
+Например:
+
+```text
+FireSwordSkill
+    ↓
+Visual
+    ↓
+Normal1 Animation
+```
+
+или:
+
+```text
+FireSwordSkill
+    ↓
+Visual
+    ↓
+Charged Animation
+```
+
+---
+
+# 33. Skill ScriptableObject или обычный класс
+
+Перед реализацией определить, какие части Skill являются:
+
+```text
+ScriptableObject / immutable configuration
+```
+
+а какие:
+
+```text
+runtime state
+```
+
+Не хранить изменяемое состояние конкретного экземпляра навыка в общем asset.
+
+Особенно внимательно отнестись к:
+
+- combo index;
+- cooldown;
+- temporary state;
+- active execution;
+- runtime modifiers.
+
+Если Skill является asset, его runtime state не должен случайно становиться общим для всех персонажей, использующих один asset.
+
+---
+
+# 34. Scaling ScriptableObject
+
+Scaling данные должны быть конфигурацией.
+
+Например:
+
+```text
+FireSwordScaling.asset
+```
+
+может содержать:
+
+```text
+Normal1:
+    ATK 1.0
+    Pyro
+    Status false
+
+Normal2:
+    ATK 1.5
+    Pyro
+    Status true
+    Stamina 20
+
+Charged:
+    ATK 2.0
+    Pyro
+    Status true
+
+Dodge:
+    ATK 2.0
+    Pyro
+    Status true
+```
+
+Конкретные названия структуры выбрать исходя из существующей `DamageData`.
+
+Не создавать дублирующие типы данных, если существующая система уже имеет подходящие `Scaling`/`DamageData`.
+
+---
+
+# 35. Что НЕ делать
+
+Не создавать:
+
+```text
+WeaponSystem
+SkillSystem
+AbilitySystem
+```
+
+как три независимые боевые системы.
+
+Главная сущность:
+
+```text
+Skill
+```
+
+Оружие —:
+
+```text
+SkillType.Weapon
+```
+
+Не создавать отдельный `WeaponBehaviour`, если это просто копия `SkillBehaviour`.
+
+---
+
+Не делать:
+
+```text
+PlayerCombat
+    ↓
+if Weapon
+if Elemental
+if Dodge
+```
+
+для поведения конкретных навыков.
+
+Не делать:
+
+```text
+SkillContainer
+    ↓
+damage
+```
+
+Не делать:
+
+```text
+Skill
+    ↓
+target.HP -= ...
+```
+
+Не делать:
+
+```text
+Skill
+    ↓
+собственный EffectContainer
+```
+
+для каждого навыка.
+
+Использовать существующий `EffectContainer`.
+
+---
+
+# 36. Порядок реализации
+
+Сначала изучить существующий проект и определить:
+
+1. существующие `PlayerCombat`;
+2. `PlayerFacing`;
+3. `PlayerMovement`;
+4. `StaminaSystem`;
+5. `WeaponAnimationController`;
+6. `EffectContainer`;
+7. `DamageData`;
+8. `DamageRequest`;
+9. `DamageManager`;
+10. существующие ScriptableObject для данных.
+
+После этого сначала создать **каркас архитектуры**, а не сразу реализовывать все игровые механики.
+
+Рекомендуемый порядок:
+
+### Этап A
+
+Создать:
+
+```text
+SkillType
+Skill
+SkillSlot
+SkillContainer
+```
+
+### Этап B
+
+Создать:
+
+```text
+SkillBehaviour
+SkillExecution / SkillResolver
+```
+
+и механизм временного override.
+
+### Этап C
+
+Подключить:
+
+```text
+Visual
+ScalingData
+Behaviour
+```
+
+### Этап D
+
+Перенести текущий Fire Sword в новый Skill.
+
+### Этап E
+
+Проверить, что существующее поведение Normal/Charged/Dodge сохранилось.
+
+---
+
+# 37. Тестовый Fire Sword
+
+После создания архитектуры перенести текущий Fire Sword.
+
+Он должен иметь:
+
+```text
+SkillType = Weapon
+```
+
+и:
+
+```text
+Normal 1
+Normal 2
+Charged
+Dodge
+```
+
+Normal:
+
+```text
+1 → 2 → 1 → 2
+```
+
+Charged:
+
+```text
+FacingDirectionAtStart
+```
+
+Dodge:
+
+```text
+DodgeDirection
+```
+
+---
+
+# 38. Проверка временного Override
+
+Создать простой тестовый временный Skill/Action.
+
+Например:
+
+```text
+TemporaryHydroWeaponStrike
+```
+
+Тест:
+
+```text
+WeaponSlot = FireSword
+```
+
+Игрок использует Hydro Skill.
+
+Hydro Skill устанавливает временный override:
+
+```text
+Next Weapon Action
+    ↓
+TemporaryHydroWeaponStrike
+```
+
+Игрок использует Weapon.
+
+Результат:
+
+```text
+HydroWeaponStrike
+```
+
+После этого:
+
+```text
+WeaponSlot всё ещё содержит FireSword
+```
+
+Следующее использование Weapon:
+
+```text
+FireSword
+```
+
+То есть контейнер физически не менялся.
+
+---
+
+# 39. Архитектурная цель
+
+После реализации должна получиться следующая система:
+
+```text
+                         SkillContainer
+                              │
+        ┌─────────────────────┼──────────────────────┐
+        ↓                     ↓                      ↓
+     Weapon              Elemental ×3             Dodge
+        │                     │                      │
+        └─────────────────────┼──────────────────────┘
+                              ↓
+                       SkillExecution
+                              │
+                  ┌───────────┴───────────┐
+                  ↓                       ↓
+              Override?                 No
+                  │                       │
+                  └───────────┬───────────┘
+                              ↓
+                         Skill Action
+                              ↓
+                         SkillBehaviour
+                    ┌─────────┼─────────┐
+                    ↓         ↓         ↓
+                 Visual    Scaling   Gameplay
+                    │         │         │
+                 Animator   Data     Effects/
+                 VFX/SFX             Damage/etc.
+```
+
+При этом:
+
+```text
+SkillContainer
+    = какие навыки экипированы
+
+SkillExecution / Resolver
+    = что реально будет выполнено сейчас
+
+Skill
+    = доступная способность
+
+SkillBehaviour
+    = как эта способность работает
+
+Visual
+    = как она выглядит/звучит
+
+ScalingData
+    = параметры результата
+
+EffectContainer
+    = длительные состояния/эффекты
+
+DamageManager
+    = расчёт и применение урона
+```
+
+---
+
+# 40. Главный принцип
+
+Не пытайся реализовать всё через один класс.
+
+Наша конечная цель:
+
+> **Добавление нового навыка должно в основном означать создание нового набора данных, Visual и Behaviour, а не изменение `PlayerCombat`, `SkillContainer`, `DamageManager` и других центральных систем.**
+
+И особенно важно:
+
+> **Оружие должно быть обычным Skill с `SkillType.Weapon`, а не отдельной боевой подсистемой.**
+
+Перед внесением изменений сначала покажи краткий план архитектуры на основе существующего кода и только после этого реализуй.

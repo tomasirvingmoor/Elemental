@@ -22,6 +22,10 @@ public class CombatStatsProfile : ScriptableObject
     public float anemoResistance = 0.1f;
     public float voidResistance = 0.1f;
 
+    [Header("Freeze (spec sec. 30)")]
+    [Tooltip("Special Freeze resistance: the frozen aura and visual still apply, but movement, attacks and actions stay allowed.")]
+    public bool freezeResistance = false;
+
     public void ApplyTo(StatContainer stats)
     {
         stats.SetBaseStat(StatType.HP, hp);
@@ -35,5 +39,7 @@ public class CombatStatsProfile : ScriptableObject
         stats.SetBaseStat(StatType.ElectroResistance, electroResistance);
         stats.SetBaseStat(StatType.AnemoResistance, anemoResistance);
         stats.SetBaseStat(StatType.VoidResistance, voidResistance);
+        // Boolean per user ruling 2026-12-02; FreezeEffect.BlocksActions reads it live (1 = immune).
+        stats.SetBaseStat(StatType.FreezeResistance, freezeResistance ? 1f : 0f);
     }
 }

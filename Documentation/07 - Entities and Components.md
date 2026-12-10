@@ -1,7 +1,7 @@
 ---
 title: Entities and Components
 tags: [elemental-combat, entities]
-updated: 2026-11-28
+updated: 2026-12-02
 ---
 
 # Entities and Components
@@ -40,7 +40,7 @@ Holds 7 prefab slots and `Trigger<Name>Effect(Vector3)` methods that `Instantiat
 
 - `Demo/PlayerController` — `Attack()` builds a Pyro status `DamageData` (100% ATK + 10 flat) and processes it; `ApplyElement` calls `auraController.ApplyAura(element, 10f)`
 - `Demo/EnemyController`, `Demo/SimpleCombatTest` — same canonical API (Space = attack, 1 = Pyro, 2 = Hydro)
-- `Input/PlayerMovement` — uses `rb.linearVelocity` (Unity 6 rename; `velocity` no longer exists)
+- `Input/PlayerMovement` — **rewritten 2026-12-02** per `Movement_Prompt.txt`: New Input System, 8-dir movement, dodge roll with stamina cost and layer-ignore i-frames; `rb.linearVelocity` (Unity 6 rename; `velocity` no longer exists). Details in [[12 - File Inventory]], rulings in [[10 - Decision Log]]
 
 ## UI
 

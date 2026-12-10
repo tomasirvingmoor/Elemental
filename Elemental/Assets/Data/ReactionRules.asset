@@ -127,7 +127,7 @@ MonoBehaviour:
     changesAura: 1
     newAura: 4
     newAuraElement: 1
-    newAuraDuration: 8
+    newAuraDuration: 2.5
     damageMultiplier: 1
     effectDuration: 0
   - requiredAura: 1
@@ -244,7 +244,7 @@ MonoBehaviour:
     changesAura: 1
     newAura: 4
     newAuraElement: 1
-    newAuraDuration: 8
+    newAuraDuration: 2.5
     damageMultiplier: 1
     effectDuration: 0
   - requiredAura: 4
@@ -253,6 +253,6 @@ MonoBehaviour:
     changesAura: 1
     newAura: 4
     newAuraElement: 1
-    newAuraDuration: 8
+    newAuraDuration: 2.5
     damageMultiplier: 1
     effectDuration: 0

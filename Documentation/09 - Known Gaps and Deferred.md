@@ -1,7 +1,7 @@
 ---
 title: Known Gaps and Deferred
 tags: [elemental-combat, backlog]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Known Gaps and Deferred Work
@@ -34,7 +34,7 @@ Driver `[SerializeField]` refs `player`/`enemy` wired to the two combatants. Sce
 |---|---|---|
 | **`ReactionRule` refactor** — explicit rule objects instead of `Element→Element` map | §19, §25, §26 | **done 2026-12-01** (`ReactionRule` + `ReactionRuleTable` SOs, `ProcessReaction` rewritten, `reactionMap`/`GetAuraTypeFromElement` deleted, live-verified) |
 | **Transformed-aura transitions** (9 rows of §26 + 5 user-confirmed pairs) | §26 | **done 2026-12-01**: authored as rows of `Assets/Data/ReactionRules.asset` (27 rows) — see [[13 - Backlog]] item 1 for the row list; individual combos not yet re-tested one by one |
-| **Freeze action blocking via state**, not `if (isFrozen)` | §30 | user: "отложить" |
+| ~~**Freeze action blocking via state**, not `if (isFrozen)`~~ | §30 | **implemented 2026-12-02** (code phase): `FreezeEffect : EffectInstance` owns the lock, one gate `Combatant.CanPerformAction()` consulted by `PlayerMovement` and the driver; `StatType.FreezeResistance` = boolean-like immunity stat; 2.5 s duration via the rule table. Scene verification pending behind the user's compile check → [[13 - Backlog]] item 2. Residual: `ReactionEffectHandler.TriggerFreezeEffect` (VFX spawner) still has no caller — housekeeping item 5 |
 | **EC registry / carrier-count damage** | §29 | user: "отложить до сцены"; a static `activeCarriers` list already exists but is unused by damage |
 | **ChainSystem** + shared cooldown | §37 | §37 explicitly forbids self-inventing: initiator damage, chain element, whether chain damage can react, death/leave behaviour |
 | ~~**Per-element resistances as data** (5 named stats of §17)~~ | §17 | **done 2026-11-29**: 5 `StatType.*Resistance` stats, base 10% via `CombatStatsProfile`; DamageManager step 13 reads the target's stat (clamping per `CombatConstants.MAX/MIN_RESISTANCE` still not implemented) |

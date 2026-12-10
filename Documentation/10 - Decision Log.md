@@ -1,12 +1,23 @@
 ---
 title: Decision Log
 tags: [elemental-combat, decisions]
-updated: 2026-12-01
+updated: 2026-12-10
 ---
 
 # Decision Log
 
 Every ruling made **because the spec is silent, contradictory, or was violated by an earlier model**. Newest first. Spec section numbers cited; none of these invent mechanics beyond what the user approved.
+
+## 2026-12-10 — Fire Sword stamina cost placement + combo-entry selection
+
+The user challenged the §12 example layout («вторая обычная атака расходует 20 стамины? … тратить стамину должна заряженная атака»). The prompt text was verified: §12 *does* print `Stamina Cost: 20` under Normal 2 and nothing under Charged. The user deliberately overrode that placement:
+
+| Question | Ruling | Where implemented |
+|---|---|---|
+| Which fire-sword move spends stamina? | **Charged = 20, Normal 2 = 0** — the charged attack spends the stamina; both normals are free (§12's placement overridden by user decision) | `Data/Skills/FireSwordScaling.asset` (staminaCost swapped between entries) → [[08 - Balance Placeholders]] |
+| Which ScalingData entry does a normal hit use? | **Parity**: even `comboIndex` → `normal1`, odd → `normal2`; parameters AND staminaCost come from the chosen entry. No arbitrary-length combo system now, but **no architectural limits** that would block a future Normal1/2/3/4/5 sequence | `FireSwordBehaviour.ExecuteNormal` via `const int NormalComboLength = 2` (`comboIndex % NormalComboLength`) |
+
+Both values remain TODO BALANCE placeholders (the number itself is unchanged from §12, only its placement moved). Live play-mode verification: one charged cycle drained stamina 100 → 80 (Δ = 20), four normal taps drained 0.
 
 ## 2026-11-29 — Aura/damage test scene
 
@@ -86,6 +97,39 @@ Every ruling made **because the spec is silent, contradictory, or was violated b
 - `AuraDamageTestDriver` no longer hardcodes stats; it has `playerProfile`/`enemyProfile` SO refs. **Scene step done 2026-12-01** (compile confirmed by the user's Play run): `Assets/Data/BaseStatsProfile.asset` (defaults, КД 50%) and `Assets/Data/TestStatsProfile.asset` (КД 100%) created via `script eval`, both assigned to the driver, scene saved. Live Play-mode check: enemy HP 1000→960 on a forced-no-crit status Pyro hit (= 40, pipeline math), stats read back exactly as configured, zero console errors.
 
 - Side effect of step-13-as-stat: old demo/test scripts (`Test/BasicCombatTest.cs`, `Test/CombatExample.cs`) never seed the new resistance stats, so their targets get **0%** resistance instead of the old flat 10%. **User decision 2026-12-01: do not migrate.** Verified all 8 legacy candidates (`Test/CombatTest · CombatTestManager · ElementalCombatDemo · BasicCombatTest · CombatExample`, `Demo/SimpleCombatTest · PlayerController · EnemyController`) are unused — zero scene/prefab GUID references, zero active-code refs — and added a `// LEGACY` header to each so they are skipped when reading. See [[12 - File Inventory]].
+
+## 2026-12-02 — Freeze (§30) unblocked: all four backlog questions answered by the user
+
+User rulings, quoted intent preserved:
+1. **Special Freeze resistance = a stat, boolean-like.** Implemented as `StatType.FreezeResistance` (appended last — serialized values must not shift) + `CombatStatsProfile.freezeResistance` bool, default false. Read live by `FreezeEffect.BlocksActions` (`>= 0.5` = immune): aura and visual still apply, only the action lock is skipped — exactly §30's exception.
+2. **"Active action" = anything a mob decides via its AI, or anything triggered by a player button: movement, dash/roll, weapon attack, skill use.** So the gate is *all actions*, both actor sides (the AI itself doesn't exist yet — this is the pre-declared consumer).
+3. **Freeze duration: 2.5 s** (was the authored 8 s). Changed in `ReactionRules.asset` (the three `reaction: Freeze` rows: create Hydro+Anemo, repeat Freeze+Hydro, repeat Freeze+Anemo) and in `CombatConstants.FREEZE_AURA_DURATION`. The `FreezeEffect` duration is *derived from `rule.newAuraDuration`* in the factory, so aura and lock can never drift apart and a future duration change is a single cell in the table.
+4. **Architecture (user's own design, adopted): separation of concerns.** Freeze *Aura* stays in `AuraController` (elemental aura); a runtime `FreezeEffect : EffectInstance` owns the frozen *state* — blocks movement/attacks/actions and manages the visual; `EffectContainer` owns its lifecycle. §30's "through state, not `if (isFrozen)`" is honoured by a **single gate method `Combatant.CanPerformAction()`** (dead OR an active blocking `FreezeEffect`) — systems ask it, none inspect aura or effect types themselves. Consumers added now: `PlayerMovement` (zeroes input+velocity while frozen) and `AuraDamageTestDriver` (attack gate = the "player button" stand-in); mob AI is the future consumer, alongside the movement implementation the user wants next.
+5. Repeat-freeze refresh comes for free: `EffectContainer.AddEffect` → `EffectInstance.Refresh` sets `remainingTime = duration` (§21 replace-never-add), so a re-applied Freeze extends the lock to the incoming duration; no aura/effect drift.
+6. Visual: `FreezeEffect` tints the target's `SpriteRenderer` icy (`0.55, 0.85, 1.0`, placeholder — TODO ART), restores on expire/detach, idempotent against the known double-`OnExpire` in `EffectContainer`. The old `ReactionEffectHandler.TriggerFreezeEffect` prefab spawner stays uncalled (pure VFX, housekeeping item).
+7. Test driver extended: **RMB = Anemo status attack** (Hydro aura + RMB → Freeze), **F = toggle enemy FreezeResistance** — so §30 and the immunity exception are observable in the scene without code changes.
+
+## 2026-12-08 — Weapon Animation stage 1 (new spec `Elemental/Weapon_Animation_Prompt.txt`)
+
+Visual-only weapon attack system: trajectories + weapon visual, **no hitboxes/damage/elements/stats** (§14, §21). Two user rulings:
+1. **PlayerCombat created** (`Input/PlayerCombat.cs`): the prompt names PlayerCombat as the attack-logic class but it never existed (only LEGACY drivers). Decided by the user: create it. It reads `Mouse.leftButton` itself (release → normal, dodge-roll + release → dodge), locks the direction at launch and hands a `WeaponAnimationRequest` to `WeaponAnimationController`.
+2. **Charged attack = hold LMB ≥ chargeTime → auto-launch** (threshold placeholder 0.5 s). The user picked this over "release after hold": the release afterwards does nothing extra. A press released before the threshold = a normal attack; release during a roll = the dodge attack.
+3. Sprite source: `Assets/Art/TestSwordSprite.png` (user-provided 32×32 sword). Importer switched to **Point filter + PPU 64** via `script eval` + reimport (was Bilinear PPU 100 → blurry, ~0.32 units); size now ~0.5 units. No new art assets created.
+
+Architecture: `TrajectoryShape` enum (catalog) → `WeaponTrajectory` (data: local points + rotations, Forward = facing / Right = perpendicular) → `WeaponTrajectories` (static presets: Normal1/2 alternating, Charged, Dodge) → `WeaponAnimationRequest` (locked DirectionAtStart) → `WeaponAnimationController` (replays: spawns temp weapon GameObject + TrailRenderer, walks the local path, destroys on finish). `PlayerMovement` gained `public Vector2 RollDirection => rollDirection;` (sec. 8 — consumers must not recompute the roll direction).
+
+## 2026-12-02 — Movement + Stamina module (new spec `Elemental/Movement_Prompt.txt`)
+
+The user supplied a separate 15-section prompt for movement/dodge-roll/stamina and authorized rewriting `Input/PlayerMovement.cs` onto the New Input System ("перепиши на new если считаешь что итоговый результат получится надёжнее" — yes: `activeInputHandler: 1`, the legacy `Input.GetAxisRaw` the old file used does not work in this project).
+
+1. **Freeze ↔ movement conflict resolved by the user.** The prompt demands a combat-agnostic movement system with no hard links, but the §30 gate added hours earlier lives in `Combatant.CanPerformAction()`. **User choice: optional gate.** `PlayerMovement` does `GetComponent<Combatant>()` in `Awake` (null-safe — a movement object without a combatant keeps working) and consults only "is any action allowed"; when blocked, input is zeroed and the roll is cancelled. No damage/reaction/`DamageManager` knowledge entered the movement code.
+2. **Layout:** `Core/Stamina/StaminaSystem.cs` (new; general resource, not movement-specific — future WeaponSystem/SkillSystem consumers) + rewritten `Input/PlayerMovement.cs` (guid kept; it was never attached to any scene object, so no scene ref could break).
+3. **API per the prompt:** `StaminaSystem` = `[SerializeField]` max/regen/delay + serialized `exhaustionExtraDelay` (the "separate, easily changeable" exhaustion delay, §2 exhaustion note); `HasStamina`, `TryConsumeStamina` (clamp ≥ 0, timer reset, exhaustion add-on, event), `event Action<float,float> OnStaminaChanged`, no regen above max, regen stops at max. Current value separate from max, as required.
+4. **Roll:** keys serialized (`rollKey` default **Space** — not the prompt's "ПКМ или Space", because **RMB is the driver's Anemo-attack binding**; the key was already asked-for "configurable, not hardcoded"). Conditions in order: moving AND not already rolling AND `TryConsumeStamina(rollCost)`. Direction locked at launch; input cannot steer mid-roll. Phases as fractions of `rollDuration` (`iFramePhase` 0.6; vulnerable = remainder — two independent percentages could exceed the duration and lie about i-frames).
+5. **I-frames = physics only:** serialized `rollIgnoredLayers` LayerMask, applied via `Physics2D.IgnoreLayerCollision(playerLayer, layer)` unwinding the mask; restore on phase-2 and roll end. **`OnDisable` always ends the roll** — a component disabled mid-roll must not leak global ignore-layer state (physics collision matrix is global, not per-object).
+6. **Combat bridge = state only:** `public bool IsDodging` + `event Action<bool> OnDodgeStateChanged` (§11 — the *combat* system decides in the future whether dodge negates a hit; movement never checks `damage > 0`). Project fact logged: `ProjectSettings/TagManager.asset` has **no custom layers** (Default/TransparentFX/Ignore Raycast/Water/UI only) — Player/Enemy/Bullet/Hazard layers must be created before any non-empty `rollIgnoredLayers`; recorded as scene-step work in [[13 - Backlog]].
+7. Movement math: 8-direction WASD+arrows via `Keyboard.current`, `Vector2.ClampMagnitude` diagonals, `Update()` = input, `FixedUpdate()` = `rb.linearVelocity` (direct assign, no inertia; Unity 6 name). No `transform.position` movement.
+8. `Data/` `Enums/` `Events/` `Interfaces/` `Skills/` folders exist but are empty (pre-§2-layout leftovers) — movement code did not use them; `StaminaSystem` placed under `Core/` next to Stats/Modifiers.
 
 ## Standing rules from the user
 

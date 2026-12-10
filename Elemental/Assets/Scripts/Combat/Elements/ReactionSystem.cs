@@ -89,6 +89,12 @@ public class ReactionSystem
         // Factory: behavior that cannot live in the asset data.
         switch (rule.reaction)
         {
+            case ReactionType.Freeze:
+                // Spec sec. 30: the lock lives in this effect (one authority), not in
+                // per-system isFrozen checks. Its duration follows the Freeze aura's
+                // (rule.newAuraDuration) so aura and lock always expire together.
+                result.effectsToApply.Add(new FreezeEffect(source, target, rule.newAuraDuration));
+                break;
             case ReactionType.Burning:
                 result.effectsToApply.Add(new BurningEffect(source, target, rule.effectDuration));
                 break;

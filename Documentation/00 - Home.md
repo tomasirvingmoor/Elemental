@@ -2,7 +2,7 @@
 title: Home
 tags: [moc, elemental-combat]
 project: Elemental
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Elemental Combat System — Documentation
@@ -23,6 +23,8 @@ updated: 2026-12-01
 | HP model | `CurrentHP` separate from MaxHP, see [[03 - Stats and HP Model]] |
 | Auras | Working for first-order reactions, see [[04 - Aura System]] |
 | Transformed-aura rules §25–26 | **Implemented 2026-12-01**: §19 refactor (`ReactionRuleTable` SO + factory) and the 27-row `Assets/Data/ReactionRules.asset`, wired in the scene. See [[05 - Reactions]], [[13 - Backlog]] |
+| Freeze §30 | **Implemented 2026-12-02 (code)**: `FreezeEffect` + `Combatant.CanPerformAction()` gate + `StatType.FreezeResistance` (user rulings in [[10 - Decision Log]]); 0 errors / 12 warnings headless. Awaiting user Unity-compile check → scene verification. See [[06 - Effects]] |
+| Movement + Stamina (`Movement_Prompt.txt`) | **Implemented 2026-12-02 (code)**: `Core/Stamina/StaminaSystem.cs` + rewritten `Input/PlayerMovement.cs` (New Input System, 8-dir, dodge roll with layer-ignore i-frames). Same gate: user compile check → scene wiring (Rigidbody2D, components, custom layers). See [[13 - Backlog]] item 3 |
 | Scene | **Built 2026-11-29**: `Assets/Scenes/AuraDamageTest.unity` (Main Camera + Player + Enemy, driver refs wired). Vapor boost verified 85 dmg via live-Editor repro |
 
 ## Map of content
@@ -38,8 +40,8 @@ updated: 2026-12-01
 - [[09 - Known Gaps and Deferred]] — honest list of unfinished and ambiguous work
 - [[10 - Decision Log]] — user rulings with dates, so nothing gets re-litigated
 - [[11 - Compile Verification]] — how to get a real error list without opening the editor
-- [[12 - File Inventory]] — all 52 `.cs` files and what each declares
-- [[13 - Backlog]] — prioritized plan: ReactionRule refactor §19 (next up), Freeze implementation (§30, awaiting user answers), deferred items
+- [[12 - File Inventory]] — all 58 `.cs` files and what each declares
+- [[13 - Backlog]] — prioritized plan: §19 refactor, Freeze §30, movement+stamina module all closed in code; **next: user compile check → scene step** (freeze verification + movement wiring), then EC registry, dead tick damage, ChainSystem
 
 ## Working rules for contributors
 
