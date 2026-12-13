@@ -161,6 +161,7 @@ Transform:
   - {fileID: 312193940}
   - {fileID: 1382600245}
   - {fileID: 1466832835}
+  - {fileID: 1297528721}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!50 &8599971
@@ -672,6 +673,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   weaponVisual: {fileID: 8599978}
   stamina: {fileID: 8599973}
+  skillPoints: {fileID: 1297528722}
   playerFacing: {fileID: 8599977}
   playerMovement: {fileID: 8599974}
   weaponSkill: {fileID: 11400000, guid: c6fb612b01cae604387456e445a6a392, type: 2}
@@ -1182,6 +1184,51 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!1 &1297528720
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1297528721}
+  - component: {fileID: 1297528722}
+  m_Layer: 0
+  m_Name: SkillPointSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1297528721
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1297528720}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8599970}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1297528722
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1297528720}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34ec683de6287874285c37b5fcd58a21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  maxSkillPoints: 100
 --- !u!1 &1382600244
 GameObject:
   m_ObjectHideFlags: 0

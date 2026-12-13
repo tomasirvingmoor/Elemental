@@ -16,6 +16,7 @@ namespace Combat.Skills
     {
         Cooldown,
         NotEnoughStamina,
+        NotEnoughSkillPoints,
         InvalidState,
         Blocked
     }

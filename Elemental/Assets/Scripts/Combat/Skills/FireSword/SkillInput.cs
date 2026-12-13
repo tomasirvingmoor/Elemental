@@ -13,6 +13,7 @@ namespace Combat.Skills.FireSword
     {
         [SerializeField] private WeaponAnimationController weaponVisual;
         [SerializeField] private StaminaSystem stamina;
+        [SerializeField] private SkillPointSystem skillPoints;
         [SerializeField] private PlayerFacing playerFacing;
         [SerializeField] private PlayerMovement playerMovement;
         [SerializeField] private SkillDefinition weaponSkill;
@@ -27,6 +28,8 @@ namespace Combat.Skills.FireSword
                 weaponVisual = GetComponentInChildren<WeaponAnimationController>();
             if (stamina == null)
                 stamina = GetComponent<StaminaSystem>();
+            if (skillPoints == null)
+                skillPoints = GetComponent<SkillPointSystem>();
             if (playerFacing == null)
                 playerFacing = GetComponent<PlayerFacing>();
             if (playerMovement == null)
@@ -43,6 +46,11 @@ namespace Combat.Skills.FireSword
             Container = new SkillContainer();
             Resolver = new SkillResolver(Container);
             Container.SetSkill(SkillSlotType.Weapon, weaponSkill);
+
+            // Test scaffolding (user request 2026-12-10): the three SP test
+            // skills live here so the container exists first; production wiring
+            // will equip real skills instead of this call.
+            Combat.Skills.Test.TestSkillPointLoader.Equip(this);
 
             var runtime = Container.GetRuntimeSkill(SkillSlotType.Weapon);
             if (runtime?.Behaviour is FireSwordBehaviour fireSword)
@@ -61,6 +69,7 @@ namespace Combat.Skills.FireSword
                 playerMovement != null && playerMovement.IsDodging,
                 playerMovement != null ? playerMovement.RollDirection : Vector2.zero,
                 stamina,
+                skillPoints,
                 GetComponent<Combatant>());
         }
 

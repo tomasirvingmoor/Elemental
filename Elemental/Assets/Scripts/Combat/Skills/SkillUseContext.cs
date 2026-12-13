@@ -23,6 +23,11 @@ namespace Combat.Skills
         // through TryConsumeStamina; StaminaSystem stays independent of skills.
         public StaminaSystem Stamina;
 
+        // Skill points resource (user request 2026-12-10, analogy to Stamina) -
+        // behaviours request consumption through TryConsumeSkillPoints;
+        // SkillPointSystem stays independent of skills, same as StaminaSystem.
+        public SkillPointSystem SkillPoints;
+
         // The character owning the container - future hitbox/DamageRequest work
         // attaches requests to it via DamageManager (sec. 14). Not used yet.
         public Combatant Owner;
@@ -38,6 +43,7 @@ namespace Combat.Skills
             bool isDodging,
             Vector2 rollDirection,
             StaminaSystem stamina,
+            SkillPointSystem skillPoints,
             Combatant owner)
         {
             return new SkillUseContext(activation)
@@ -46,6 +52,7 @@ namespace Combat.Skills
                 IsDodging = isDodging,
                 RollDirection = rollDirection,
                 Stamina = stamina,
+                SkillPoints = skillPoints,
                 Owner = owner
             };
         }
